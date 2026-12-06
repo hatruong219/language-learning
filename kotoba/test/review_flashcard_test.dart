@@ -86,6 +86,46 @@ void main() {
     });
   });
 
+  group('nhớ đủ lần mới gỡ', () {
+    test('chưa từng "Chưa nhớ": một lần "Đã nhớ" là gỡ', () {
+      final p = ProgressStore.inMemory()..setStarred('a', true);
+      expect(p.recordRecall('a', remembered: true), isTrue);
+      expect(p.isStarred('a'), isFalse);
+    });
+
+    test('đã "Chưa nhớ" thì phải "Đã nhớ" 3 lần, "Chưa nhớ" giữa chừng thì đếm lại', () {
+      final p = ProgressStore.inMemory()..setStarred('a', true);
+      expect(p.recordRecall('a', remembered: false), isFalse);
+      expect(p.of('a').recallNeed, 3);
+      expect(p.recordRecall('a', remembered: true), isFalse);
+      expect(p.recordRecall('a', remembered: true), isFalse);
+      expect(p.recordRecall('a', remembered: false), isFalse);
+      expect(p.of('a').recallNeed, 3);
+      expect(p.recordRecall('a', remembered: true), isFalse);
+      expect(p.recordRecall('a', remembered: true), isFalse);
+      expect(p.recordRecall('a', remembered: true), isTrue);
+      expect(p.isStarred('a'), isFalse);
+      expect(p.of('a').recallNeed, 0);
+    });
+
+    test('gỡ sao bằng tay thì bỏ bộ đếm', () {
+      final p = ProgressStore.inMemory()..setStarred('a', true);
+      p.recordRecall('a', remembered: false);
+      p.setStarred('a', false);
+      expect(p.of('a').isEmpty, isTrue);
+    });
+
+    test('bộ đếm đi qua file sao lưu', () async {
+      final p = ProgressStore.inMemory()..setStarred('a', true);
+      p.recordRecall('a', remembered: false);
+      p.recordRecall('a', remembered: true);
+      final q = ProgressStore.inMemory();
+      await q.importJson(p.exportJson());
+      expect(q.of('a').recallNeed, 2);
+      expect(q.isStarred('a'), isTrue);
+    });
+  });
+
   group('màn lật thẻ', () {
     late Vocabulary vocab;
     late KanjiIndex kanji;
@@ -133,7 +173,12 @@ void main() {
     Future<void> flipAndAnswer(WidgetTester tester, String answer) async {
       await tester.tap(find.text('Lật thẻ'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(answer));
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate((w) => w is FilledButton),
+          matching: find.text(answer),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -158,7 +203,7 @@ void main() {
       await flipAndAnswer(tester, 'Chưa nhớ');
       await flipAndAnswer(tester, 'Đã nhớ');
 
-      expect(find.text('Đã lật hết 3 thẻ'), findsOneWidget);
+      expect(find.text('Xong 3 thẻ!'), findsOneWidget);
       expect(progress.starredIds.toSet(), {three[1].id});
 
       await tester.tap(find.text('Vào app'));
@@ -184,13 +229,13 @@ void main() {
         wrap(ReviewFlashcardScreen(forced: true, now: fixedNow)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Thẻ 1/2'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
       expect(find.text(three[1].meaning), findsOneWidget);
 
       // Thẻ phải rộng gần hết màn (390 trừ lề 2×16), không co thành dải hẹp.
       final card = tester.getSize(find.byKey(const ValueKey('review-card')));
       expect(card.width, greaterThan(340));
-      expect(card.height, inInclusiveRange(300, 440));
+      expect(card.height, inInclusiveRange(300, 560));
 
       // Lật rồi vẫn giữ nguyên khổ thẻ.
       await tester.tap(find.text('Lật thẻ'));
@@ -227,8 +272,33 @@ void main() {
       await tester.tap(find.text('Lật thẻ ôn 2 từ'));
       await tester.pumpAndSettle();
       expect(find.text('Lật thẻ cần học lại'), findsOneWidget);
-      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(find.byTooltip('Đóng'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vuốt phải là Đã nhớ, chưa lật thì vuốt không chấm', (
+      tester,
+    ) async {
+      useIPhoneFrame(tester);
+      final two = vocab.words.take(2).toList();
+      progress.starAll(two.map((w) => w.id));
+      await tester.pumpWidget(
+        wrap(ReviewFlashcardScreen(forced: true, now: fixedNow)),
+      );
+      await tester.pumpAndSettle();
+      final card = find.byKey(const ValueKey('review-card'));
+
+      // Chưa lật: kéo ngang chậm không chấm gì.
+      await tester.drag(card, const Offset(250, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1/2'), findsOneWidget);
+
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      await tester.drag(card, const Offset(250, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2/2'), findsOneWidget);
+      expect(progress.isStarred(two[0].id), isFalse);
     });
   });
 }

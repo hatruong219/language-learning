@@ -138,8 +138,37 @@ class ProgressStore extends ChangeNotifier {
   }
 
   void setStarred(String wordId, bool starred) {
-    _put(wordId, of(wordId).copyWith(starred: starred));
+    // Gỡ sao bằng tay thì bỏ luôn bộ đếm nhớ — lần sau đánh dấu lại tính từ đầu.
+    _put(
+      wordId,
+      of(wordId).copyWith(starred: starred, recallNeed: starred ? null : 0),
+    );
     _pushStar(wordId);
+  }
+
+  /// Kết quả một lần lật thẻ "Cần học lại". Trả true nếu từ được gỡ khỏi
+  /// danh sách.
+  ///
+  /// "Chưa nhớ": giữ lại và phải nhớ được [WordProgress.recallTarget] lần nữa.
+  /// "Đã nhớ": trừ một lần; về 0 (hoặc vốn chưa từng "Chưa nhớ") thì gỡ.
+  bool recordRecall(String wordId, {required bool remembered}) {
+    final p = of(wordId);
+    if (!remembered) {
+      _put(
+        wordId,
+        p.copyWith(starred: true, recallNeed: WordProgress.recallTarget),
+      );
+      _pushStar(wordId);
+      return false;
+    }
+    final need = p.recallNeed - 1;
+    final done = need <= 0;
+    _put(
+      wordId,
+      p.copyWith(starred: !done, recallNeed: done ? 0 : need),
+    );
+    _pushStar(wordId);
+    return done;
   }
 
   void toggleStar(String wordId) => setStarred(wordId, !isStarred(wordId));
