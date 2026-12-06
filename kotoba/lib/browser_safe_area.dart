@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -19,12 +20,22 @@ class BrowserSafeArea extends StatefulWidget {
     super.key,
     required this.child,
     this.read = readBrowserSafeArea,
+    this.rereadAfter = const [
+      Duration(milliseconds: 300),
+      Duration(seconds: 1),
+      Duration(seconds: 3),
+    ],
   });
 
   final Widget child;
 
   /// Đọc inset hiện tại của trình duyệt. Tách ra để test được trên VM.
   final EdgeInsets Function() read;
+
+  /// Đọc lại sau các mốc này kể từ lúc dựng. iOS có thể báo inset = 0 lúc app
+  /// vừa mở rồi mới cập nhật, mà không bắn sự kiện đổi kích thước nào — đọc
+  /// đúng một lần lúc khởi tạo thì kẹt ở 0 mãi.
+  final List<Duration> rereadAfter;
 
   @override
   State<BrowserSafeArea> createState() => _BrowserSafeAreaState();
@@ -33,24 +44,40 @@ class BrowserSafeArea extends StatefulWidget {
 class _BrowserSafeAreaState extends State<BrowserSafeArea>
     with WidgetsBindingObserver {
   late EdgeInsets _insets = widget.read();
+  final List<Timer> _timers = [];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    for (final d in widget.rereadAfter) {
+      _timers.add(Timer(d, _reread));
+    }
   }
 
   @override
   void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  // Xoay máy / đổi cỡ cửa sổ thì inset đổi theo.
-  @override
-  void didChangeMetrics() {
+  void _reread() {
+    if (!mounted) return;
     final next = widget.read();
     if (next != _insets) setState(() => _insets = next);
+  }
+
+  // Xoay máy / đổi cỡ cửa sổ thì inset đổi theo.
+  @override
+  void didChangeMetrics() => _reread();
+
+  // Quay lại app từ nền: iOS có thể đã đổi inset trong lúc app ngủ.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reread();
   }
 
   @override
