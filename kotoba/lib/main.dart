@@ -15,6 +15,7 @@ import 'data/vocabulary.dart';
 import 'speech/speech_service.dart';
 import 'theme.dart';
 import 'ui/root_tabs.dart';
+import 'ui/review_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -144,7 +145,7 @@ class _MnnFlashcardAppState extends State<MnnFlashcardApp> {
           progress: boot.progress,
           settings: boot.settings,
           speech: boot.speech,
-          child: _shell(const RootTabs()),
+          child: _shell(const ReviewGate(child: RootTabs())),
         );
       },
     );

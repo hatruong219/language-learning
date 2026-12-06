@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../data/file_download.dart';
 import '../data/progress_store.dart';
+import '../data/review_schedule.dart';
+import '../data/settings_store.dart';
 import '../data/study_stats.dart';
 import '../theme.dart';
 import 'settings_widgets.dart';
@@ -85,6 +87,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _pickReviewTime() async {
+    final s = AppScope.of(context).settings;
+    final m = s.reviewMinutes;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      helpText: 'Giờ ôn mỗi ngày',
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked != null) s.reviewMinutes = picked.hour * 60 + picked.minute;
+  }
+
+  static String _reviewStatus(SettingsStore s) =>
+      s.reviewDoneDay == dayKey(DateTime.now())
+      ? 'Hôm nay đã ôn xong'
+      : 'Mỗi thẻ lật một lượt; "Đã nhớ" thì gỡ khỏi danh sách';
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
@@ -114,6 +136,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsRow(
                   label: 'Đang đánh dấu cần học lại',
                   value: '${scope.progress.starredCount} từ',
+                ),
+              ],
+            ),
+            SettingsGroup(
+              title: 'Ôn bắt buộc mỗi ngày',
+              children: [
+                SettingsSwitch(
+                  label: 'Bắt lật thẻ cần học lại',
+                  sublabel: 'Tới giờ ôn, mở app là phải lật hết thẻ mới vào được',
+                  value: s.reviewEnabled,
+                  onChanged: (v) => s.reviewEnabled = v,
+                ),
+                SettingsRow(
+                  label: 'Giờ ôn',
+                  sublabel: _reviewStatus(s),
+                  value: formatMinutes(s.reviewMinutes),
+                  accent: s.reviewEnabled ? null : c.inkFaint,
+                  onTap: s.reviewEnabled ? _pickReviewTime : null,
                 ),
               ],
             ),

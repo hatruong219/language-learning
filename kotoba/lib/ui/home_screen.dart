@@ -9,6 +9,7 @@ import '../theme.dart';
 import 'home_empty.dart';
 import 'home_widgets.dart';
 import 'lesson_picker.dart';
+import 'review_flashcard_screen.dart';
 import 'root_tabs.dart';
 
 enum HomeFilter { starred, byLesson, all }
@@ -151,8 +152,29 @@ class _HomeScreenState extends State<HomeScreen> {
                   setState(() => _filter = f);
                 },
               ),
-            )
-          else
+            ),
+          if (!searching && _filter == HomeFilter.starred && words.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ReviewFlashcardScreen(),
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.aiWash,
+                    foregroundColor: c.ai,
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.style_rounded),
+                  label: Text('Lật thẻ ôn ${words.length} từ'),
+                ),
+              ),
+            ),
+          if (searching)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(

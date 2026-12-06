@@ -134,6 +134,49 @@ class SettingsStore extends ChangeNotifier {
   bool get shuffle => _get('shuffle', true);
   set shuffle(bool v) => _set('shuffle', v);
 
+  // ── Ôn bắt buộc ─────────────────────────────────────────────
+  /// Bật sẵn: tới giờ hẹn là phải lật hết thẻ "Cần học lại" mới vào được app.
+  bool get reviewEnabled => _get('reviewEnabled', true);
+  set reviewEnabled(bool v) => _set('reviewEnabled', v);
+
+  /// Giờ ôn, tính bằng phút từ nửa đêm. Mặc định 21:00.
+  int get reviewMinutes {
+    final v = _raw['reviewMinutes'];
+    return v is num ? v.toInt().clamp(0, 24 * 60 - 1) : 21 * 60;
+  }
+
+  set reviewMinutes(int v) => _set('reviewMinutes', v.clamp(0, 24 * 60 - 1));
+
+  /// Ngày (dayKey) đã ôn xong gần nhất.
+  String? get reviewDoneDay => _get<String?>('reviewDoneDay', null);
+  set reviewDoneDay(String? v) => v == null
+      ? _remove('reviewDoneDay')
+      : _set('reviewDoneDay', v);
+
+  /// Thẻ đã lật trong ngày [day] — để mở lại giữa chừng thì làm tiếp, không
+  /// lật lại từ đầu. Sang ngày khác thì coi như trống.
+  Set<String> reviewSeenOn(String day) {
+    if (_raw['reviewSeenDay'] != day) return const {};
+    final raw = _raw['reviewSeen'];
+    return raw is List ? raw.whereType<String>().toSet() : const {};
+  }
+
+  void markReviewSeen(String day, String wordId) {
+    final seen = {...reviewSeenOn(day), wordId};
+    _raw['reviewSeenDay'] = day;
+    _set('reviewSeen', seen.toList());
+  }
+
+  void _remove(String key) {
+    if (!_raw.containsKey(key)) return;
+    _raw.remove(key);
+    _pending?.cancel();
+    if (_kv != null && !_unsafe) {
+      _pending = Timer(const Duration(milliseconds: 400), flush);
+    }
+    notifyListeners();
+  }
+
   Future<void> flush() async {
     _pending?.cancel();
     _pending = null;
