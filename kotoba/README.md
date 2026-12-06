@@ -45,3 +45,28 @@ Ghi âm WAV (tối đa 8 giây) → `POST /kotoba-app/api/stt` → Groq Whisper 
 - Mở nhiều tab cùng lúc: tab ghi sau ghi đè tab trước, không merge.
 - iOS: app ở màn hình chính có bộ nhớ riêng, tách khỏi Safari; xuất sao lưu ở Safari rồi nhập lại sau khi cài.
 - iOS có thể xoá dữ liệu của web app lâu không mở; nên xuất sao lưu định kỳ.
+
+## Đề thi thử (tab Luyện tập → Thi thử)
+Đề soạn sẵn, KHÔNG sinh lúc chạy. Mỗi đề một file `exams/<id>.json`; app đọc bản gộp `assets/exams.json`.
+
+Thêm đề:
+1. Thả file vào `exams/` (id duy nhất, ví dụ `n5-b01-08-2`).
+2. `python3 tools/build-exams.py` — kiểm cấu trúc (4 lựa chọn khác nhau, đáp án nằm trong lựa chọn, có lời giải…) rồi gộp. Lỗi thì thoát 1.
+3. `python3 tools/subset-fonts.py` + `python3 tools/check-font-coverage.py` (đề có thể thêm kanji/ký tự mới).
+4. `flutter analyze` + `flutter test` (`test/exam_test.dart` soát lại toàn bộ đề).
+
+Định dạng một đề:
+```json
+{
+  "id": "n5-b01-04-1", "title": "Đề N5 · Bài 1–4 · số 1",
+  "level": "N5", "from": 1, "to": 4, "minutes": 30,
+  "vocab":   [{"mondai": 1, "prompt": "", "options": ["","","",""], "answer": "", "explain": ""}],
+  "grammar": [{"mondai": 2, "prompt": "＿＿ ＿＿ ★ ＿＿ ですか。", "options": [...], "answer": "cụm ở ★", "explain": ""}],
+  "reading": [{"passage": "", "questions": [{"prompt": "", "options": [...], "answer": "", "explain": ""}]}],
+  "listening": [{"type": "かだいりかい", "intro": "", "script": [{"who": "M", "text": ""}], "question": "", "options": [...], "answer": "", "explain": ""}]
+}
+```
+- `from`/`to`: phạm vi bài Minna. Bộ lọc "Có bài N" hiện mọi đề có `from ≤ N ≤ to`; `level` cho bộ lọc cấp.
+- Đề ngắn (30 phút): vocab 3/3/4/2 câu theo もんだい 1–4, grammar 6 + 3 câu ★, 1 đoạn đọc 2 câu, 4 câu nghe.
+- Chỉ dùng từ vựng `lesson ≤ to` trong `assets/vocabulary.json`, kanji N5; câu ★ phải chỉ có MỘT cách xếp cho ra cụm ở ★; lời giải không xưng hô.
+- Điểm quy đổi như đề thật: kiến thức + đọc /120, nghe /60, đỗ khi tổng ≥ 80, phần 1 ≥ 38, phần 2 ≥ 19.

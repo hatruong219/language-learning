@@ -42,6 +42,7 @@ GROQ_API_KEY=         ← Groq: https://console.groq.com/keys (chấm bài viế
 | `/writing-test` | Luyện viết: nhận đề ngẫu nhiên, nộp bài, AI chấm điểm |
 | `/kotoba-app` | Trang hướng dẫn cài app Kotoba lên màn hình chính (`src/app/kotoba-app/page.tsx`) |
 | `/kotoba-app/app/index.html` | Kotoba: Flutter web PWA, file tĩnh từ `public/kotoba-app/app` (gitignored, sinh bởi `pnpm build:kotoba` → `scripts/build-kotoba-web.sh`) |
+| `/kotoba-app` → Luyện tập → Thi thử | Đề thi thử JLPT soạn sẵn (`kotoba/exams/*.json` → `kotoba/tools/build-exams.py` → `kotoba/assets/exams.json`), lọc theo cấp và "có bài N". Cách thêm đề: `kotoba/README.md` |
 | `/kotoba-app/api/stt` | POST WAV → `{text}`, nhận diện giọng nói bằng Groq Whisper. Chặn lạm dụng ở `src/lib/sttGuards.ts` (same-origin, rate limit 30 lượt/phút/IP) + kiểm WAV/kích thước trong route |
 | `/kotoba-app/api/kotoba/[resource]` | GET proxy sang `admin.truongha.com/api/kotoba/`, allowlist `grammar` · `kanji` · `kanji-words`; không chuyển cookie của người dùng |
 

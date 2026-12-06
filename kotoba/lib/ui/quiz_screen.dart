@@ -4,6 +4,7 @@ import '../app_scope.dart';
 import '../data/vocabulary.dart';
 import '../quiz/quiz_session.dart';
 import '../theme.dart';
+import 'exam_list.dart';
 import 'lesson_picker.dart';
 import 'quiz_screen_parts.dart';
 import 'quiz_answer_screen.dart';
@@ -129,22 +130,48 @@ class _QuizScreenState extends State<QuizScreen> {
     final c = context.c;
     final s = _session;
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 20,
-        title: const Text('Luyện tập'),
-        actions: [
-          if (s != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: ModeToggle(mode: s.mode, onChanged: (m) => s.mode = m),
-            ),
-        ],
+    TextStyle tabStyle(FontWeight w) => TextStyle(
+      fontFamily: bundledFontFamily,
+      fontFamilyFallback: bundledFontFallback,
+      fontSize: 14,
+      fontWeight: w,
+    );
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 20,
+          title: const Text('Luyện tập'),
+          actions: [
+            if (s != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: ModeToggle(mode: s.mode, onChanged: (m) => s.mode = m),
+              ),
+          ],
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelColor: c.ai,
+            unselectedLabelColor: c.inkFaint,
+            indicatorColor: c.ai,
+            indicatorSize: TabBarIndicatorSize.label,
+            dividerColor: c.line,
+            labelStyle: tabStyle(FontWeight.w600),
+            unselectedLabelStyle: tabStyle(FontWeight.w500),
+            tabs: const [Tab(text: 'Từ vựng'), Tab(text: 'Thi thử')],
+          ),
+        ),
+        // "Cần học lại" nằm TRONG bộ chọn bài, không phải nút riêng ở đây hay
+        // chip riêng trong phiên. Với người học nó cũng chỉ là một phạm vi để
+        // luyện, ngang hàng với "Bài 4" — tách ra là bắt nhớ thêm một chỗ.
+        body: TabBarView(
+          children: [
+            s == null ? QuizIntro(onPick: _pickLessons) : _sessionBody(c, s),
+            const ExamList(),
+          ],
+        ),
       ),
-      // "Cần học lại" nằm TRONG bộ chọn bài, không phải nút riêng ở đây hay
-      // chip riêng trong phiên. Với người học nó cũng chỉ là một phạm vi để
-      // luyện, ngang hàng với "Bài 4" — tách ra là bắt nhớ thêm một chỗ.
-      body: s == null ? QuizIntro(onPick: _pickLessons) : _sessionBody(c, s),
     );
   }
 

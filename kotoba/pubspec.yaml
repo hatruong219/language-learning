@@ -43,6 +43,7 @@ flutter:
     - assets/kanji.json
     - assets/grammar.json
     - assets/kanji-words.json
+    - assets/exams.json
 
   # Font đóng gói sẵn (subset, tools/subset-fonts.py): CanvasKit không dùng font
   # hệ thống và sẽ tải từ fonts.gstatic.com nếu thiếu glyph.
