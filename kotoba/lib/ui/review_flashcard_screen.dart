@@ -153,19 +153,38 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen> {
                       ),
                       const SizedBox(height: 16),
                       Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _flip,
-                          child: AnimatedSwitcher(
-                            duration: Motion.of(context, Motion.quick),
-                            switchInCurve: Motion.ease,
-                            child: _flipped
-                                ? _Back(
-                                    key: ValueKey('back-${w.id}'),
-                                    word: w,
-                                    onSpeak: () => _speak(w),
-                                  )
-                                : _Front(key: ValueKey('front-${w.id}'), word: w),
+                        // Thẻ rộng hết bề ngang, cao tối đa 440 rồi canh giữa:
+                        // để AnimatedSwitcher tự co thì thẻ chỉ rộng bằng chữ
+                        // và thành một dải dọc hẹp (lỗi đã gặp trên iPhone).
+                        child: Center(
+                          child: ConstrainedBox(
+                            key: const ValueKey('review-card'),
+                            constraints: const BoxConstraints(
+                              maxWidth: 520,
+                              maxHeight: 440,
+                            ),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _flip,
+                              child: AnimatedSwitcher(
+                                duration: Motion.of(context, Motion.quick),
+                                switchInCurve: Motion.ease,
+                                layoutBuilder: (current, previous) => Stack(
+                                  fit: StackFit.expand,
+                                  children: [...previous, ?current],
+                                ),
+                                child: _flipped
+                                    ? _Back(
+                                        key: ValueKey('back-${w.id}'),
+                                        word: w,
+                                        onSpeak: () => _speak(w),
+                                      )
+                                    : _Front(
+                                        key: ValueKey('front-${w.id}'),
+                                        word: w,
+                                      ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

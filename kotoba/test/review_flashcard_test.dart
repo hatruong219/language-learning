@@ -186,6 +186,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Thẻ 1/2'), findsOneWidget);
       expect(find.text(three[1].meaning), findsOneWidget);
+
+      // Thẻ phải rộng gần hết màn (390 trừ lề 2×16), không co thành dải hẹp.
+      final card = tester.getSize(find.byKey(const ValueKey('review-card')));
+      expect(card.width, greaterThan(340));
+      expect(card.height, inInclusiveRange(300, 440));
+
+      // Lật rồi vẫn giữ nguyên khổ thẻ.
+      await tester.tap(find.text('Lật thẻ'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(const ValueKey('review-card'))),
+        card,
+      );
     });
 
     testWidgets('chưa tới giờ thì không chặn', (tester) async {
