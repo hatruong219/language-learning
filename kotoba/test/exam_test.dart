@@ -190,9 +190,24 @@ void main() {
       final store = ExamStore.inMemory();
       await tester.pumpWidget(wrap(ExamList(exams: set, store: store)));
       await tester.pumpAndSettle();
+      // Danh sách dựng lười: kéo về đầu rồi cuộn tới đề cần xem.
+      Future<void> seek(String title) async {
+        await tester.drag(find.byType(ListView), const Offset(0, 5000));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text(title),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+      }
+
       for (final e in set.exams) {
+        await seek(e.title);
         expect(find.text(e.title), findsOneWidget);
       }
+      await tester.drag(find.byType(ListView), const Offset(0, 5000));
+      await tester.pumpAndSettle();
 
       // Lọc "Có bài 9": đề bài 1–4 phải biến mất.
       await tester.tap(find.text('Mọi bài'));
@@ -200,14 +215,16 @@ void main() {
       await tester.tap(find.text('Có bài 9').last);
       await tester.pumpAndSettle();
       final shown = set.filter(lesson: 9);
-      for (final e in set.exams) {
-        expect(
-          find.text(e.title),
-          shown.contains(e) ? findsOneWidget : findsNothing,
-        );
+      for (final e in set.exams.where((e) => !shown.contains(e))) {
+        expect(find.text(e.title), findsNothing);
+      }
+      for (final e in shown) {
+        await seek(e.title);
+        expect(find.text(e.title), findsOneWidget);
       }
 
       final exam = shown.first;
+      await seek(exam.title);
       await tester.tap(find.text(exam.title));
       await tester.pumpAndSettle();
       expect(find.byType(ExamScreen), findsOneWidget);

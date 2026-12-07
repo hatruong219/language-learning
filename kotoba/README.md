@@ -68,5 +68,7 @@ Thêm đề:
 ```
 - `from`/`to`: phạm vi bài Minna. Bộ lọc "Có bài N" hiện mọi đề có `from ≤ N ≤ to`; `level` cho bộ lọc cấp.
 - Đề ngắn (30 phút): vocab 3/3/4/2 câu theo もんだい 1–4, grammar 6 + 3 câu ★, 1 đoạn đọc 2 câu, 4 câu nghe.
+- Đề vừa (60 phút, 45 câu): vocab 4/4/5/3, grammar 9 + 4 câu ★, 2 đoạn đọc × 2 câu, 12 câu nghe (mỗi loại 3).
+- Đề thật N5 (~67 câu, 90 phút): chữ–từ ~21, ngữ pháp ~17, đọc ~5, nghe ~24.
 - Chỉ dùng từ vựng `lesson ≤ to` trong `assets/vocabulary.json`, kanji N5; câu ★ phải chỉ có MỘT cách xếp cho ra cụm ở ★; lời giải không xưng hô.
 - Điểm quy đổi như đề thật: kiến thức + đọc /120, nghe /60, đỗ khi tổng ≥ 80, phần 1 ≥ 38, phần 2 ≥ 19.

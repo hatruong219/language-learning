@@ -1,0 +1,746 @@
+{
+ "id": "n5-b01-10-1",
+ "title": "Đề N5 · Bài 1–10 · số 1",
+ "level": "N5",
+ "from": 1,
+ "to": 10,
+ "minutes": 60,
+ "vocab": [
+  {
+   "mondai": 1,
+   "prompt": "あには 「大学」の がくせいです。",
+   "options": [
+    "だいがく",
+    "たいがく",
+    "だいかく",
+    "おおがく"
+   ],
+   "answer": "だいがく",
+   "explain": "大学 = だいがく (đại học). Câu: Anh trai là sinh viên đại học. 大 ở đây đọc だい (có dakuten), 学 đọc がく; おお là cách đọc của 大 trong おおきい, không dùng ở đây."
+  },
+  {
+   "mondai": 1,
+   "prompt": "「火曜日」に ぎんこうへ いきます。",
+   "options": [
+    "かようび",
+    "かようひ",
+    "かよび",
+    "ひようび"
+   ],
+   "answer": "かようび",
+   "explain": "火曜日 = かようび (thứ Ba). Câu: Thứ Ba đi ngân hàng. 火 trong tên thứ đọc か (không phải ひ), 曜 đọc よう (trường âm), 日 đọc び."
+  },
+  {
+   "mondai": 1,
+   "prompt": "この ねこは 「白い」です。",
+   "options": [
+    "しろい",
+    "くろい",
+    "しらい",
+    "はくい"
+   ],
+   "answer": "しろい",
+   "explain": "白い = しろい (trắng). Câu: Con mèo này màu trắng. くろい là đen (黒い); しらい, はくい không phải cách đọc đúng."
+  },
+  {
+   "mondai": 1,
+   "prompt": "にわに 大きい 「木」が あります。",
+   "options": [
+    "き",
+    "もく",
+    "ぼく",
+    "こ"
+   ],
+   "answer": "き",
+   "explain": "木 = き (cây). Câu: Trong vườn có cây to. Đứng một mình 木 đọc き; もく chỉ dùng trong từ ghép như もくようび."
+  },
+  {
+   "mondai": 2,
+   "prompt": "あの 「くるま」は あたらしいです。",
+   "options": [
+    "車",
+    "東",
+    "本",
+    "来"
+   ],
+   "answer": "車",
+   "explain": "くるま = 車 (xe ô tô). Câu: Chiếc xe ô tô kia mới. 東 (phía đông) trông giống 車 nhưng có nét khác; 本 là sách, 来 là đến."
+  },
+  {
+   "mondai": 2,
+   "prompt": "まいばん 「てれび」を みます。",
+   "options": [
+    "テレビ",
+    "テレビー",
+    "テレヒ",
+    "デレビ"
+   ],
+   "answer": "テレビ",
+   "explain": "てれび = テレビ (tivi). Câu: Mỗi tối xem tivi. Không có trường âm ー ở cuối; ビ có dakuten (không phải ヒ); テ không có dakuten (không phải デ)."
+  },
+  {
+   "mondai": 2,
+   "prompt": "「きんようび」に えいがを みます。",
+   "options": [
+    "金曜日",
+    "金曜目",
+    "今曜日",
+    "金日曜"
+   ],
+   "answer": "金曜日",
+   "explain": "きんようび = 金曜日 (thứ Sáu). Câu: Thứ Sáu xem phim. 目 (mắt) trông giống 日 nhưng nhiều hơn một nét; 今 đọc こん/いま, không phải きん; 金日曜 sai thứ tự."
+  },
+  {
+   "mondai": 2,
+   "prompt": "「すぷーん」で たべます。",
+   "options": [
+    "スプーン",
+    "スプーソ",
+    "ズプーン",
+    "スブーン"
+   ],
+   "answer": "スプーン",
+   "explain": "すぷーん = スプーン (thìa). Câu: Ăn bằng thìa. ス không có dakuten, プ có handakuten (vòng tròn), chữ cuối là ン (không phải ソ)."
+  },
+  {
+   "mondai": 3,
+   "prompt": "A「この ワインは （　）ですか。」 B「3,000えんです。」",
+   "options": [
+    "いくら",
+    "なん",
+    "どこ",
+    "だれ"
+   ],
+   "answer": "いくら",
+   "explain": "Câu: A: Chai rượu vang này bao nhiêu tiền? B: 3.000 yên. Hỏi giá dùng いくら. なん (cái gì), どこ (ở đâu), だれ (ai) không hợp với câu trả lời là giá tiền."
+  },
+  {
+   "mondai": 3,
+   "prompt": "らいげつ （　）で アメリカへ いきます。",
+   "options": [
+    "ひこうき",
+    "じてんしゃ",
+    "タクシー",
+    "ちかてつ"
+   ],
+   "answer": "ひこうき",
+   "explain": "Câu: Tháng sau đi Mỹ bằng máy bay. Sang nước khác thì đi ひこうき; xe đạp, taxi, tàu điện ngầm không đi sang Mỹ được."
+  },
+  {
+   "mondai": 3,
+   "prompt": "まいあさ しんぶんを （　）。",
+   "options": [
+    "よみます",
+    "ききます",
+    "のみます",
+    "ねます"
+   ],
+   "answer": "よみます",
+   "explain": "Câu: Mỗi sáng đọc báo. Báo thì đọc: よみます. ききます (nghe), のみます (uống), ねます (ngủ) không đi với しんぶんを."
+  },
+  {
+   "mondai": 3,
+   "prompt": "わたしは かんじが ぜんぜん （　）。",
+   "options": [
+    "わかりません",
+    "わかります",
+    "じょうずです",
+    "すきです"
+   ],
+   "answer": "わかりません",
+   "explain": "Câu: Hoàn toàn không hiểu chữ Hán. ぜんぜん luôn đi với thể phủ định, nên chỉ わかりません đúng. Ba lựa chọn kia là khẳng định."
+  },
+  {
+   "mondai": 3,
+   "prompt": "クリスマスに かぞくに カードを （　）。",
+   "options": [
+    "おくります",
+    "たべます",
+    "ききます",
+    "おきます"
+   ],
+   "answer": "おくります",
+   "explain": "Câu: Vào Giáng sinh gửi thiệp cho gia đình. N(người) に カードを おくります = gửi thiệp cho ai. たべます (ăn), ききます (nghe), おきます (thức dậy) không hợp."
+  },
+  {
+   "mondai": 4,
+   "prompt": "あさっては きんようびです。",
+   "options": [
+    "きょうは すいようびです。",
+    "きょうは もくようびです。",
+    "きのうは すいようびです。",
+    "あしたは すいようびです。"
+   ],
+   "answer": "きょうは すいようびです。",
+   "explain": "Câu gốc: Ngày kia là thứ Sáu. Vậy hôm nay là thứ Tư (すいようび), ngày mai là thứ Năm, hôm qua là thứ Ba. Chỉ lựa chọn 1 đúng."
+  },
+  {
+   "mondai": 4,
+   "prompt": "この まちは にぎやかじゃ ありません。",
+   "options": [
+    "この まちは しずかです。",
+    "この まちは にぎやかです。",
+    "この まちは きれいです。",
+    "この まちは ゆうめいです。"
+   ],
+   "answer": "この まちは しずかです。",
+   "explain": "Câu gốc: Khu phố này không náo nhiệt. Nghĩa tương đương: Khu phố này yên tĩnh (しずか). にぎやかです ngược nghĩa; きれい (đẹp), ゆうめい (nổi tiếng) không liên quan."
+  },
+  {
+   "mondai": 4,
+   "prompt": "あの かたは どなたですか。",
+   "options": [
+    "あの ひとは だれですか。",
+    "あの ひとは なんさいですか。",
+    "あの ひとは どこの ひとですか。",
+    "あの ひとは なんの せんせいですか。"
+   ],
+   "answer": "あの ひとは だれですか。",
+   "explain": "Câu gốc: Vị kia là vị nào? あの かた là cách nói lịch sự của あの ひと, どなた là cách nói lịch sự của だれ. Các lựa chọn kia hỏi tuổi, quê, môn dạy."
+  }
+ ],
+ "grammar": [
+  {
+   "mondai": 1,
+   "prompt": "これは ボールペンですか、シャープペンシルです（　）。",
+   "options": [
+    "か",
+    "ね",
+    "よ",
+    "も"
+   ],
+   "answer": "か",
+   "explain": "Câu: Cái này là bút bi hay bút chì kim? Câu hỏi lựa chọn: S1 か、S2 か — cả hai vế đều kết thúc bằng か."
+  },
+  {
+   "mondai": 1,
+   "prompt": "A「あの かたは どなたですか。」 B「ワットさんです。さくらだいがく（　） せんせいです。」",
+   "options": [
+    "の",
+    "を",
+    "へ",
+    "に"
+   ],
+   "answer": "の",
+   "explain": "Câu: A: Vị kia là ai? B: Là ông Watt. Là giáo viên của trường đại học Sakura. Nối hai danh từ N1 の N2 (N2 thuộc N1). を, へ, に không nối hai danh từ."
+  },
+  {
+   "mondai": 1,
+   "prompt": "A「かいしゃは （　）ですか。」 B「IMCです。」",
+   "options": [
+    "どちら",
+    "だれ",
+    "なに",
+    "いくら"
+   ],
+   "answer": "どちら",
+   "explain": "Câu: A: Công ty nào vậy? B: Là IMC. Hỏi tên công ty, trường học, đất nước một cách lịch sự dùng どちら. だれ hỏi người, いくら hỏi giá; なにですか không phải cách hỏi tên công ty."
+  },
+  {
+   "mondai": 1,
+   "prompt": "ぎんこうは ごぜん 9じから ごご 3じ（　）です。",
+   "options": [
+    "まで",
+    "から",
+    "に",
+    "で"
+   ],
+   "answer": "まで",
+   "explain": "Câu: Ngân hàng làm việc từ 9 giờ sáng đến 3 giờ chiều. N1 から N2 まで = từ N1 đến N2. Đã có から sau 9じ nên chỗ trống là まで."
+  },
+  {
+   "mondai": 1,
+   "prompt": "まいにち じてんしゃ（　） がっこうへ いきます。",
+   "options": [
+    "で",
+    "に",
+    "を",
+    "と"
+   ],
+   "answer": "で",
+   "explain": "Câu: Hằng ngày đi đến trường bằng xe đạp. Phương tiện đi lại dùng で. と là \"cùng với\" (người), không dùng cho xe đạp."
+  },
+  {
+   "mondai": 1,
+   "prompt": "A「ちょっと やすみませんか。」 B「ええ、（　）。」",
+   "options": [
+    "やすみましょう",
+    "やすみませんか",
+    "やすみました",
+    "やすみません"
+   ],
+   "answer": "やすみましょう",
+   "explain": "Câu: A: Nghỉ một chút không? B: Ừ, nghỉ thôi. Nhận lời mời Vませんか thì đáp ええ、Vましょう. やすみませんか là lời mời lại; やすみました là đã nghỉ; ええ đi với やすみません thì mâu thuẫn."
+  },
+  {
+   "mondai": 1,
+   "prompt": "ともだち（　） じしょを かりました。",
+   "options": [
+    "に",
+    "で",
+    "を",
+    "へ"
+   ],
+   "answer": "に",
+   "explain": "Câu: Đã mượn từ điển của bạn bè. N(người) に かります = mượn của ai. Đã có を sau じしょ; で, へ không dùng chỉ người cho mượn."
+  },
+  {
+   "mondai": 1,
+   "prompt": "ここは とても （　） こうえんです。",
+   "options": [
+    "きれいな",
+    "きれい",
+    "きれいい",
+    "きれいの"
+   ],
+   "answer": "きれいな",
+   "explain": "Câu: Đây là công viên rất đẹp. きれい là tính từ đuôi な (dù kết thúc bằng い), đứng trước danh từ phải thêm な: きれいな こうえん. Không thêm い hay の."
+  },
+  {
+   "mondai": 1,
+   "prompt": "じかんが ありません（　）、タクシーで いきます。",
+   "options": [
+    "から",
+    "を",
+    "まで",
+    "に"
+   ],
+   "answer": "から",
+   "explain": "Câu: Vì không có thời gian nên đi bằng taxi. S1 から、S2 = vì S1 nên S2. を, まで, に không nối hai vế câu."
+  },
+  {
+   "mondai": 2,
+   "prompt": "ねこは ＿＿ ＿＿ ★ ＿＿。",
+   "options": [
+    "はこに",
+    "ベッドの",
+    "したの",
+    "います"
+   ],
+   "answer": "はこに",
+   "explain": "Câu hoàn chỉnh: ねこは ベッドの したの はこに います。 (Con mèo ở trong hộp dưới gầm giường.) います đứng cuối; ベッドの した (dưới giường) bổ nghĩa cho はこ. Cụm ở ★ là はこに."
+  },
+  {
+   "mondai": 2,
+   "prompt": "こんばん ＿＿ ★ ＿＿ ＿＿ みません。",
+   "options": [
+    "あります",
+    "しゅくだいが",
+    "から",
+    "テレビを"
+   ],
+   "answer": "あります",
+   "explain": "Câu hoàn chỉnh: こんばん しゅくだいが あります から テレビを みません。 (Tối nay có bài tập nên không xem tivi.) Lý do S1 から đứng trước, テレビを đứng sát động từ みません. Cụm ở ★ là あります."
+  },
+  {
+   "mondai": 2,
+   "prompt": "＿＿ ＿＿ ★ ＿＿ ですか。",
+   "options": [
+    "どんな",
+    "やまださんの",
+    "かのじょは",
+    "ひと"
+   ],
+   "answer": "どんな",
+   "explain": "Câu hoàn chỉnh: やまださんの かのじょは どんな ひと ですか。 (Bạn gái của Yamada là người như thế nào?) Mẫu N1は どんな N2 ですか. Cụm ở ★ là どんな."
+  },
+  {
+   "mondai": 2,
+   "prompt": "わたしは まいにち ＿＿ ＿＿ ★ ＿＿。",
+   "options": [
+    "5じまで",
+    "9じ",
+    "から",
+    "はたらきます"
+   ],
+   "answer": "5じまで",
+   "explain": "Câu hoàn chỉnh: わたしは まいにち 9じ から 5じまで はたらきます。 (Hằng ngày làm việc từ 9 giờ đến 5 giờ.) 9じ から rồi mới 5じまで, động từ đứng cuối. Cụm ở ★ là 5じまで."
+  }
+ ],
+ "reading": [
+  {
+   "passage": "きょうは ははの たんじょうびです。ごぜん、わたしは ちちと でんしゃで デパートへ いきました。ははは はなが すきですから、ちちは あかい はなを かいました。わたしは しろい かばんを かいました。ばん、うちで ちちの りょうりを たべました。ちちは りょうりが じょうずです。それから、ちちは ははに はなを あげました。わたしは かばんを あげました。",
+   "questions": [
+    {
+     "prompt": "「わたし」は ははに なにを あげましたか。",
+     "options": [
+      "しろい かばん",
+      "あかい はな",
+      "あかい かばん",
+      "ちちの りょうり"
+     ],
+     "answer": "しろい かばん",
+     "explain": "Bài viết: わたしは しろい かばんを かいました … わたしは かばんを あげました (đã mua cặp trắng và tặng mẹ chiếc cặp). Hoa đỏ là quà của bố; cặp màu trắng, không phải màu đỏ."
+    },
+    {
+     "prompt": "ただしい ものは どれですか。",
+     "options": [
+      "ちちは りょうりが じょうずです。",
+      "ははは はなが きらいです。",
+      "「わたし」は ははと デパートへ いきました。",
+      "ちちは くるまで デパートへ いきました。"
+     ],
+     "answer": "ちちは りょうりが じょうずです。",
+     "explain": "Bài viết: ちちは りょうりが じょうずです (bố nấu ăn giỏi). Mẹ thích hoa (すき, không phải きらい); đi bách hóa cùng bố, không phải cùng mẹ; đi bằng tàu điện, không phải ô tô."
+    }
+   ]
+  },
+  {
+   "passage": "さくら としょかん\n・かようび〜きんようび：ごぜん 9じ〜ごご 7じ\n・どようび、にちようび：ごぜん 10じ〜ごご 5じ\n・やすみ：げつようび\nとしょかんは えきの まえの ビルの 3がいです。ビルの ちかに きっさてんが あります。",
+   "questions": [
+    {
+     "prompt": "ごご 6じに としょかんで ほんを かります。なんようびが いいですか。",
+     "options": [
+      "かようび",
+      "げつようび",
+      "どようび",
+      "にちようび"
+     ],
+     "answer": "かようび",
+     "explain": "Câu hỏi: Muốn mượn sách ở thư viện lúc 6 giờ chiều thì thứ mấy được? Thứ Ba đến thứ Sáu mở đến 7 giờ tối nên かようび được. Thứ Hai nghỉ; thứ Bảy, Chủ nhật chỉ mở đến 5 giờ chiều."
+    },
+    {
+     "prompt": "きっさてんは どこに ありますか。",
+     "options": [
+      "ビルの ちか",
+      "ビルの 3がい",
+      "ビルの 1かい",
+      "えきの なか"
+     ],
+     "answer": "ビルの ちか",
+     "explain": "Bài viết: ビルの ちかに きっさてんが あります (quán cà phê ở tầng hầm tòa nhà). Tầng 3 là thư viện; tầng 1 và trong nhà ga không được nhắc tới."
+    }
+   ]
+  }
+ ],
+ "listening": [
+  {
+   "type": "かだいりかい",
+   "intro": "デパートです。おんなの ひとは なにを かいますか。",
+   "script": [
+    {
+     "who": "F",
+     "text": "すみません、この しろい かばんは いくらですか。"
+    },
+    {
+     "who": "M",
+     "text": "9,000えんです。"
+    },
+    {
+     "who": "F",
+     "text": "ちょっと たかいですね。あの くろい かばんは？"
+    },
+    {
+     "who": "M",
+     "text": "あちらは 4,000えんです。"
+    },
+    {
+     "who": "F",
+     "text": "じゃ、あの くろい かばんを ください。"
+    },
+    {
+     "who": "M",
+     "text": "はい。この ネクタイも いかがですか。"
+    },
+    {
+     "who": "F",
+     "text": "ネクタイは ちょっと…。"
+    }
+   ],
+   "question": "おんなの ひとは なにを かいますか。",
+   "options": [
+    "くろい かばん",
+    "しろい かばん",
+    "くろい かばんと ネクタイ",
+    "しろい かばんと ネクタイ"
+   ],
+   "answer": "くろい かばん",
+   "explain": "Cặp trắng 9.000 yên thì hơi đắt, người phụ nữ mua cặp đen 4.000 yên (くろい かばんを ください). Cà vạt được mời nhưng từ chối (ネクタイは ちょっと…)."
+  },
+  {
+   "type": "かだいりかい",
+   "intro": "えきです。おとこの ひとは なんじの でんしゃで おおさかへ いきますか。",
+   "script": [
+    {
+     "who": "M",
+     "text": "すみません、おおさかまで、つぎの とっきゅうは なんじですか。"
+    },
+    {
+     "who": "F",
+     "text": "10じ 15ふんです。"
+    },
+    {
+     "who": "M",
+     "text": "10じ 15ふんですね。"
+    },
+    {
+     "who": "F",
+     "text": "あ、すみません。きょうは にちようびですから、10じ 45ふんです。"
+    },
+    {
+     "who": "M",
+     "text": "そうですか。きゅうこうは？"
+    },
+    {
+     "who": "F",
+     "text": "きゅうこうは 10じ 20ぷんです。"
+    },
+    {
+     "who": "M",
+     "text": "じゃ、きゅうこうで いきます。"
+    }
+   ],
+   "question": "おとこの ひとは なんじの でんしゃで おおさかへ いきますか。",
+   "options": [
+    "10じ 20ぷん",
+    "10じ 15ふん",
+    "10じ 45ふん",
+    "10じ 50ぷん"
+   ],
+   "answer": "10じ 20ぷん",
+   "explain": "Tàu tốc hành đặc biệt hôm Chủ nhật chạy lúc 10 giờ 45 (10 giờ 15 là giờ nói nhầm). Người đàn ông chọn tàu tốc hành (きゅうこう) lúc 10 giờ 20."
+  },
+  {
+   "type": "かだいりかい",
+   "intro": "かいしゃです。おとこの ひとと おんなの ひとは いつ えいがを みますか。",
+   "script": [
+    {
+     "who": "M",
+     "text": "やまださん、あした いっしょに えいがを みませんか。"
+    },
+    {
+     "who": "F",
+     "text": "あしたは ちょっと…。ようじが ありますから。"
+    },
+    {
+     "who": "M",
+     "text": "そうですか。じゃ、あさっては どうですか。"
+    },
+    {
+     "who": "F",
+     "text": "あさっても ちょっと…。どようびは ひまですよ。"
+    },
+    {
+     "who": "M",
+     "text": "じゃ、どようびに みましょう。"
+    }
+   ],
+   "question": "おとこの ひとと おんなの ひとは いつ えいがを みますか。",
+   "options": [
+    "どようび",
+    "あした",
+    "あさって",
+    "にちようび"
+   ],
+   "answer": "どようび",
+   "explain": "Ngày mai người phụ nữ có việc bận, ngày kia cũng không được; thứ Bảy rảnh nên hai người hẹn xem phim thứ Bảy (どようびに みましょう)."
+  },
+  {
+   "type": "ポイントりかい",
+   "intro": "みせです。でんちは どこに ありますか。",
+   "script": [
+    {
+     "who": "M",
+     "text": "すみません、でんちは どこに ありますか。"
+    },
+    {
+     "who": "F",
+     "text": "でんちですか。あの たなの 2だんめです。"
+    },
+    {
+     "who": "M",
+     "text": "2だんめ…。ありませんよ。"
+    },
+    {
+     "who": "F",
+     "text": "あ、すみません。いちばん したです。フィルムの となりに あります。"
+    }
+   ],
+   "question": "でんちは どこに ありますか。",
+   "options": [
+    "たなの いちばん した",
+    "たなの 2だんめ",
+    "たなの いちばん うえ",
+    "れいぞうこの うえ"
+   ],
+   "answer": "たなの いちばん した",
+   "explain": "Nhân viên lúc đầu nói ngăn thứ 2 nhưng ở đó không có, rồi sửa lại: ngăn dưới cùng (いちばん した), bên cạnh cuộn phim."
+  },
+  {
+   "type": "ポイントりかい",
+   "intro": "だいがくです。ワットさんの しごとは なんですか。",
+   "script": [
+    {
+     "who": "M",
+     "text": "あの ひとは だれですか。"
+    },
+    {
+     "who": "F",
+     "text": "ワットさんです。"
+    },
+    {
+     "who": "M",
+     "text": "さくらだいがくの せんせいですか。"
+    },
+    {
+     "who": "F",
+     "text": "いいえ、せんせいじゃ ありません。いしゃです。さくらびょういんの いしゃです。"
+    }
+   ],
+   "question": "ワットさんの しごとは なんですか。",
+   "options": [
+    "いしゃ",
+    "だいがくの せんせい",
+    "ぎんこういん",
+    "けんきゅうしゃ"
+   ],
+   "answer": "いしゃ",
+   "explain": "Người đàn ông đoán là giáo viên trường đại học Sakura, nhưng người phụ nữ nói không phải: ông Watt là bác sĩ (いしゃ) của bệnh viện Sakura."
+  },
+  {
+   "type": "ポイントりかい",
+   "intro": "かいしゃです。ミラーさんの まちは どんな まちですか。",
+   "script": [
+    {
+     "who": "F",
+     "text": "ミラーさんの まちは どんな まちですか。"
+    },
+    {
+     "who": "M",
+     "text": "ちいさい まちですが、ゆうめいです。"
+    },
+    {
+     "who": "F",
+     "text": "そうですか。にぎやかですか。"
+    },
+    {
+     "who": "M",
+     "text": "いいえ、とても しずかです。やまが きれいですよ。"
+    }
+   ],
+   "question": "ミラーさんの まちは どんな まちですか。",
+   "options": [
+    "しずかな まち",
+    "にぎやかな まち",
+    "おおきい まち",
+    "あたらしい まち"
+   ],
+   "answer": "しずかな まち",
+   "explain": "Miller nói: ちいさい まちですが、ゆうめいです và とても しずかです (thị trấn nhỏ, nổi tiếng, rất yên tĩnh). Không náo nhiệt, không lớn; mới hay cũ không được nhắc tới."
+  },
+  {
+   "type": "はつわひょうげん",
+   "intro": "あした ともだちと コンサートへ いきます。ともだちから でんわです。なんと いいますか。",
+   "script": [
+    {
+     "who": "M",
+     "text": "すみません。あしたは ようじが ありますから、ちょっと…。"
+    }
+   ],
+   "question": "なんと いいますか。",
+   "options": [
+    "そうですか。ざんねんですね。",
+    "いいですね。",
+    "どう いたしまして。",
+    "いただきます。"
+   ],
+   "answer": "そうですか。ざんねんですね。",
+   "explain": "Người bạn có việc bận nên không đi được, đáp lại bằng ざんねんですね (tiếc quá nhỉ). いいですね là khen/đồng ý; どう いたしまして đáp lời cảm ơn; いただきます nói trước khi ăn."
+  },
+  {
+   "type": "はつわひょうげん",
+   "intro": "ともだちの あたらしい シャツを みます。なんと いいますか。",
+   "script": [
+    {
+     "who": "F",
+     "text": "きのう この シャツを かいました。"
+    }
+   ],
+   "question": "なんと いいますか。",
+   "options": [
+    "すてきですね。",
+    "ざんねんですね。",
+    "たいへんですね。",
+    "しつれいですが。"
+   ],
+   "answer": "すてきですね。",
+   "explain": "Khen đồ của người khác: すてきですね (đẹp quá nhỉ). ざんねんですね là tiếc nhỉ, たいへんですね là vất vả nhỉ; しつれいですが dùng mở đầu câu hỏi, không phải lời khen."
+  },
+  {
+   "type": "はつわひょうげん",
+   "intro": "ともだちに かさを かしました。なんと いいますか。",
+   "script": [
+    {
+     "who": "F",
+     "text": "どうも ありがとう ございます。"
+    }
+   ],
+   "question": "なんと いいますか。",
+   "options": [
+    "どう いたしまして。",
+    "いただきます。",
+    "しつれいします。",
+    "ごめんください。"
+   ],
+   "answer": "どう いたしまして。",
+   "explain": "Người bạn cảm ơn vì được cho mượn ô, đáp lại bằng どう いたしまして (không có gì). いただきます nói trước khi ăn; しつれいします là xin phép; ごめんください nói ở cửa nhà người khác."
+  },
+  {
+   "type": "そくじおうとう",
+   "intro": "",
+   "script": [
+    {
+     "who": "M",
+     "text": "いま なんじですか。"
+    }
+   ],
+   "question": "",
+   "options": [
+    "3じ はんです。",
+    "3かいです。",
+    "3がつです。",
+    "すいようびです。"
+   ],
+   "answer": "3じ はんです。",
+   "explain": "Câu hỏi: Bây giờ là mấy giờ? Trả lời giờ: 3じ はん (3 giờ rưỡi). 3かい là tầng 3, 3がつ là tháng 3, すいようび là thứ Tư."
+  },
+  {
+   "type": "そくじおうとう",
+   "intro": "",
+   "script": [
+    {
+     "who": "F",
+     "text": "こんばん いっしょに ばんごはんを たべませんか。"
+    }
+   ],
+   "question": "",
+   "options": [
+    "ええ、いいですね。",
+    "はい、たべました。",
+    "どう いたしまして。",
+    "いただきます。"
+   ],
+   "answer": "ええ、いいですね。",
+   "explain": "Câu hỏi: Tối nay cùng ăn tối không? Nhận lời mời: ええ、いいですね. はい、たべました là kể việc đã ăn; どう いたしまして đáp lời cảm ơn; いただきます nói ngay trước khi ăn."
+  },
+  {
+   "type": "そくじおうとう",
+   "intro": "",
+   "script": [
+    {
+     "who": "M",
+     "text": "すみません、ボールペンは ありませんか。"
+    }
+   ],
+   "question": "",
+   "options": [
+    "はい、どうぞ。",
+    "はい、ボールペンです。",
+    "いいえ、いません。",
+    "ボールペンで かきます。"
+   ],
+   "answer": "はい、どうぞ。",
+   "explain": "Câu hỏi: Xin lỗi, có bút bi không? Nは ありませんか là cách hỏi mượn/hỏi có đồ vật, đáp はい、どうぞ (vâng, xin mời). ボールペンです chỉ nói tên đồ vật; いません dùng cho người, động vật; ボールペンで かきます không trả lời câu hỏi."
+  }
+ ]
+}
