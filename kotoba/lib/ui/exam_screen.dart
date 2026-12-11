@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../data/exam.dart';
 import '../data/exam_store.dart';
+import '../data/exam_vocab.dart';
+import '../data/exam_words.dart';
 import '../theme.dart';
+import 'lookup_sheet.dart';
 
 /// Hướng dẫn ngắn cho từng もんだい, hiện trên đầu nhóm câu.
 const _hints = {
@@ -30,10 +33,16 @@ class ExamScreen extends StatefulWidget {
     required this.exam,
     required this.store,
     this.now,
+    this.words,
+    this.vocab,
   });
 
   final Exam exam;
   final ExamStore store;
+
+  /// Từ vựng gắn vào từng câu và kho tiến độ từ. Null thì tự nạp bản dùng chung.
+  final ExamWordIndex? words;
+  final ExamVocabStore? vocab;
 
   /// Giờ hiện tại, chỉ để test.
   final DateTime Function()? now;
@@ -45,6 +54,11 @@ class ExamScreen extends StatefulWidget {
 class _ExamScreenState extends State<ExamScreen> {
   Timer? _tick;
   final _plays = <String, int>{};
+  ExamWordIndex _words = ExamWordIndex.empty;
+  ExamVocabStore? _vocab;
+
+  /// Đoạn đang bôi đen lúc chữa bài.
+  String _selected = '';
 
   DateTime _now() => (widget.now ?? DateTime.now)();
   ExamRecord get _r => widget.store.recordOf(widget.exam.id);
@@ -53,6 +67,18 @@ class _ExamScreenState extends State<ExamScreen> {
   void initState() {
     super.initState();
     widget.store.addListener(_onStore);
+    _words = widget.words ?? ExamWordIndex.empty;
+    _vocab = widget.vocab;
+    if (widget.words == null) {
+      ExamWords.load().then((w) {
+        if (mounted) _words = w.of(widget.exam.id);
+      });
+    }
+    if (_vocab == null) {
+      ExamVocabStore.shared().then((v) {
+        if (mounted) _vocab = v;
+      }, onError: (_) {});
+    }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _r.inProgress) setState(() {});
     });
@@ -102,7 +128,24 @@ class _ExamScreenState extends State<ExamScreen> {
     }
     if (!mounted) return;
     AppScope.of(context).speech.stopSpeaking();
+    _vocab?.recordSubmit(widget.exam, Map.of(_r.answers), _words);
     widget.store.submit(widget.exam, _now());
+  }
+
+  /// Bôi đen rồi bấm Tra. Từ nằm trong đoạn tra coi như đang yếu — nhưng chỉ
+  /// khi đoạn ngắn (≤ 3 từ): dịch cả đoạn văn không có nghĩa là quên mọi từ.
+  void _lookup() {
+    final text = _selected.trim();
+    if (text.isEmpty) return;
+    final ids = <String>{
+      for (final w in offlineMatch(text, _words, AppScope.of(context).vocabulary)) w.id,
+    };
+    if (ids.isEmpty) {
+      final inText = _words.wordsIn(text);
+      if (inText.length <= 3) ids.addAll(inText);
+    }
+    _vocab?.markLookedUp(ids);
+    showLookupSheet(context, text: text, index: _words);
   }
 
   @override
@@ -179,7 +222,12 @@ class _ExamScreenState extends State<ExamScreen> {
           ),
         ),
         if (r.attempts.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _MasteredButton(store: widget.store, examId: e.id),
+          ),
+          const SizedBox(height: 12),
           _History(attempts: r.attempts),
         ],
       ],
@@ -207,7 +255,15 @@ class _ExamScreenState extends State<ExamScreen> {
                 onPressed: () => widget.store.reset(e.id),
                 child: const Text('Làm lại đề này'),
               ),
+              _MasteredButton(store: widget.store, examId: e.id),
             ],
+          ),
+        )
+        ..add(const SizedBox(height: 8))
+        ..add(
+          Text(
+            'Bôi đen chữ bất kỳ trong đề (giữ rồi kéo) để tra nghĩa, cách đọc và nghe đọc.',
+            style: TextStyle(fontSize: 13, color: c.inkFaint),
           ),
         )
         ..add(const SizedBox(height: 12))
@@ -305,9 +361,28 @@ class _ExamScreenState extends State<ExamScreen> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    final list = ListView(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, sub && _selected.isNotEmpty ? 90 : 24),
       children: children,
+    );
+    if (!sub) return list; // đang thi: không cho tra
+    return Stack(
+      children: [
+        SelectionArea(
+          onSelectionChanged: (content) {
+            final t = content?.plainText.trim() ?? '';
+            if (t != _selected) setState(() => _selected = t);
+          },
+          child: list,
+        ),
+        if (_selected.isNotEmpty)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: _LookupBar(text: _selected, onTap: _lookup),
+          ),
+      ],
     );
   }
 
@@ -415,6 +490,74 @@ class _ExamScreenState extends State<ExamScreen> {
         ],
       ),
     );
+  }
+}
+
+class _LookupBar extends StatelessWidget {
+  const _LookupBar({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final short = text.length > 18 ? '${text.substring(0, 18)}…' : text;
+    return Material(
+      color: c.ai,
+      elevation: 4,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, color: c.onAi),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Tra 「$short」',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.onAi),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Đánh dấu đề đã thuộc ("Mastered") để cất khỏi danh sách mặc định.
+class _MasteredButton extends StatelessWidget {
+  const _MasteredButton({required this.store, required this.examId});
+
+  final ExamStore store;
+  final String examId;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final on = store.isMastered(examId);
+    return on
+        ? FilledButton.tonalIcon(
+            onPressed: () => store.setMastered(examId, false),
+            style: FilledButton.styleFrom(
+              backgroundColor: c.matchaWash,
+              foregroundColor: c.matcha,
+            ),
+            icon: const Icon(Icons.check_circle_rounded, size: 18),
+            label: const Text('Mastered · Unmark'),
+          )
+        : OutlinedButton.icon(
+            onPressed: () => store.setMastered(examId, true),
+            icon: const Icon(Icons.verified_outlined, size: 18),
+            label: const Text('Mark as Mastered'),
+          );
   }
 }
 

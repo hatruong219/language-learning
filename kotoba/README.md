@@ -51,7 +51,8 @@ Ghi âm WAV (tối đa 8 giây) → `POST /kotoba-app/api/stt` → Groq Whisper 
 
 Thêm đề:
 1. Thả file vào `exams/` (id duy nhất, ví dụ `n5-b01-08-2`).
-2. `python3 tools/build-exams.py` — kiểm cấu trúc (4 lựa chọn khác nhau, đáp án nằm trong lựa chọn, có lời giải…) rồi gộp. Lỗi thì thoát 1.
+2. `python3 tools/build-exams.py` — kiểm cấu trúc (4 lựa chọn khác nhau, đáp án nằm trong lựa chọn, có lời giải…) và **không trùng câu với đề khác** (cùng đề bài + bộ lựa chọn, cùng đoạn đọc, cùng hội thoại nghe), rồi gộp. Lỗi thì thoát 1.
+   Sau đó `~/.venvs/kotoba/bin/python tools/index-exam-words.py` — gắn từ vựng Minna vào từng câu (`assets/exam-words.json`, tách từ bằng janome; cài: `uv venv ~/.venvs/kotoba && uv pip install --python ~/.venvs/kotoba/bin/python janome`). Quên bước này thì `test/exam_vocab_test.dart` báo đỏ.
 3. `python3 tools/subset-fonts.py` + `python3 tools/check-font-coverage.py` (đề có thể thêm kanji/ký tự mới).
 4. `flutter analyze` + `flutter test` (`test/exam_test.dart` soát lại toàn bộ đề).
 
@@ -71,4 +72,7 @@ Thêm đề:
 - Đề vừa (60 phút, 45 câu): vocab 4/4/5/3, grammar 9 + 4 câu ★, 2 đoạn đọc × 2 câu, 12 câu nghe (mỗi loại 3).
 - Đề thật N5 (~67 câu, 90 phút): chữ–từ ~21, ngữ pháp ~17, đọc ~5, nghe ~24.
 - Chỉ dùng từ vựng `lesson ≤ to` trong `assets/vocabulary.json`, kanji N5; câu ★ phải chỉ có MỘT cách xếp cho ra cụm ở ★; lời giải không xưng hô.
+- Học từ qua luyện đề (`lib/data/exam_vocab.dart`): mỗi lần nộp, từ trong câu làm đúng được cộng một lượt; đủ 3 lần nộp liên tiếp là "đã nắm". Sai câu **từ vựng** hoặc bôi đen tra từ (đoạn ≤ 3 từ) thì từ thành "yếu", đếm lại từ 0. Danh sách đề hiện số từ N5 đã nắm, số từ yếu, và gợi ý đề chưa Mastered có nhiều từ yếu nhất.
+- "Mark as Mastered": đề đã thuộc, cất khỏi danh sách mặc định (bộ lọc To do / Mastered / All). Thẻ đề viền xanh/đỏ theo lần nộp gần nhất đạt/chưa đạt.
+- Chữa bài (không phải lúc đang thi): bôi đen chữ bất kỳ → nút "Tra". Một từ Minna → tra offline (`assets/exam-words.json` + `vocabulary.json`); cụm/đoạn → Groq qua `/kotoba-app/api/translate` (dịch, cách đọc, từng từ, ngữ pháp), kết quả nhớ trong máy (`translate-cache.json`, 400 mục).
 - Điểm quy đổi như đề thật: kiến thức + đọc /120, nghe /60, đỗ khi tổng ≥ 80, phần 1 ≥ 38, phần 2 ≥ 19.

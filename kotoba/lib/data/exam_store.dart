@@ -58,6 +58,12 @@ class ExamRecord {
 
   final List<ExamAttempt> attempts = [];
 
+  /// Anh tự đánh dấu "Mastered": đề đã thuộc, cất khỏi danh sách mặc định.
+  bool mastered = false;
+
+  /// Lần nộp gần nhất, null nếu chưa nộp lần nào.
+  ExamAttempt? get last => attempts.isEmpty ? null : attempts.last;
+
   bool get inProgress => startedAt != null && !submitted;
 
   Map<String, dynamic> toJson() => {
@@ -66,6 +72,7 @@ class ExamRecord {
     if (submitted) 'submitted': true,
     if (usedSec != 0) 'used': usedSec,
     'attempts': [for (final a in attempts) a.toJson()],
+    if (mastered) 'mastered': true,
   };
 
   factory ExamRecord.fromJson(Map<String, dynamic> j) {
@@ -77,6 +84,7 @@ class ExamRecord {
     r.startedAt = (j['startedAt'] as num?)?.toInt();
     r.submitted = j['submitted'] == true;
     r.usedSec = (j['used'] as num?)?.toInt() ?? 0;
+    r.mastered = j['mastered'] == true;
     for (final x in (j['attempts'] as List? ?? const [])) {
       if (x is Map) r.attempts.add(ExamAttempt.fromJson(x.cast()));
     }
@@ -180,6 +188,15 @@ class ExamStore extends ChangeNotifier {
     r.startedAt = null;
     _changed();
   }
+
+  void setMastered(String examId, bool value) {
+    final r = recordOf(examId);
+    if (r.mastered == value) return;
+    r.mastered = value;
+    _changed();
+  }
+
+  bool isMastered(String examId) => _records[examId]?.mastered ?? false;
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 

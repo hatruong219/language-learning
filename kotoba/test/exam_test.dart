@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mnn_flashcard/app_scope.dart';
 import 'package:mnn_flashcard/data/exam.dart';
 import 'package:mnn_flashcard/data/exam_store.dart';
+import 'package:mnn_flashcard/data/exam_vocab.dart';
+import 'package:mnn_flashcard/data/exam_words.dart';
 import 'package:mnn_flashcard/data/kanji.dart';
 import 'package:mnn_flashcard/data/kanji_index.dart';
 import 'package:mnn_flashcard/data/progress_store.dart';
@@ -188,7 +190,12 @@ void main() {
     testWidgets('danh sách, lọc theo bài, làm và nộp bài', (tester) async {
       useIPhoneFrame(tester);
       final store = ExamStore.inMemory();
-      await tester.pumpWidget(wrap(ExamList(exams: set, store: store)));
+      await tester.pumpWidget(wrap(ExamList(
+        exams: set,
+        store: store,
+        words: ExamWords.none,
+        vocab: ExamVocabStore.inMemory(),
+      )));
       await tester.pumpAndSettle();
       // Danh sách dựng lười: kéo về đầu rồi cuộn tới đề cần xem.
       Future<void> seek(String title) async {

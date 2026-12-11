@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'app_scope.dart';
 import 'browser_safe_area.dart';
 import 'data/exam_store.dart';
+import 'data/exam_vocab.dart';
 import 'data/grammar.dart';
 import 'flush_on_leave.dart';
 import 'data/kanji.dart';
@@ -115,6 +116,7 @@ class _MnnFlashcardAppState extends State<MnnFlashcardApp> {
     b.progress.flush();
     b.settings.flush();
     ExamStore.flushShared();
+    ExamVocabStore.flushShared();
   }, onError: (_) {});
 
   @override
