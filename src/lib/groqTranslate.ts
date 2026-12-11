@@ -95,7 +95,6 @@ async function call(apiKey: string, model: string, prompt: string): Promise<Resp
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.1,
       max_tokens: 1200,
-      response_format: { type: 'json_object' },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
@@ -109,18 +108,21 @@ export async function translateJapanese(text: string, context: string): Promise<
   const fallback = process.env.GROQ_MODEL_FALLBACK ?? 'llama-3.1-8b-instant'
   const prompt = buildPrompt(text, context)
 
-  let res: Response
-  try {
-    res = await call(apiKey, primary, prompt)
-    if (res.status === 429) res = await call(apiKey, fallback, prompt)
-  } catch (err) {
-    console.error('[translate] Groq request failed:', err instanceof Error ? err.name : 'unknown')
-    throw new TranslateError(502, 'Không dịch được, thử lại.')
+  let res: Response | null = null
+  for (const model of [primary, fallback]) {
+    try {
+      res = await call(apiKey, model, prompt)
+    } catch (err) {
+      console.error('[translate] Groq request failed:', model, err instanceof Error ? err.name : 'unknown')
+      continue
+    }
+    if (res.ok) break
+    console.error('[translate] Groq HTTP', res.status, model, (await res.text()).slice(0, 300))
   }
+  if (!res) throw new TranslateError(502, 'Không dịch được (mạng), thử lại.')
   if (!res.ok) {
-    console.error('[translate] Groq HTTP', res.status)
     if (res.status === 429) throw new TranslateError(429, 'Dịch đang quá tải, thử lại sau ít phút.')
-    throw new TranslateError(502, 'Không dịch được, thử lại.')
+    throw new TranslateError(502, `Không dịch được (Groq ${res.status}), thử lại.`)
   }
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
   return parseTranslation(data.choices?.[0]?.message?.content ?? '')
