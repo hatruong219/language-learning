@@ -18,7 +18,7 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 NEXT_PUBLIC_SITE_ID=  ← UUID của site trong bảng sites
-GROQ_API_KEY=         ← Groq: https://console.groq.com/keys (chấm bài viết: llama-3.3-70b-versatile, fallback llama-3.1-8b-instant; ĐỒNG THỜI dùng cho Whisper ở /kotoba-app/api/stt)
+GROQ_API_KEY=         ← Groq: https://console.groq.com/keys (chấm bài viết + dịch Kotoba: openai/gpt-oss-120b, fallback openai/gpt-oss-20b — llama-3.x đã bị Groq khai tử 16/08/2026; ĐỒNG THỜI dùng cho Whisper ở /kotoba-app/api/stt)
 ```
 
 ## Quy tắc code

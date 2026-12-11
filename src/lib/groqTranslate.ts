@@ -94,7 +94,9 @@ async function call(apiKey: string, model: string, prompt: string): Promise<Resp
       model,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.1,
-      max_tokens: 1200,
+      max_tokens: 2500,
+      // gpt-oss là model suy luận: suy luận ít cho nhanh (popup chờ từng giây).
+      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
@@ -104,8 +106,9 @@ export async function translateJapanese(text: string, context: string): Promise<
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) throw new TranslateError(500, 'Chưa cấu hình dịch.')
 
-  const primary = process.env.GROQ_MODEL ?? 'llama-3.3-70b-versatile'
-  const fallback = process.env.GROQ_MODEL_FALLBACK ?? 'llama-3.1-8b-instant'
+  // Groq đã khai tử llama-3.3-70b-versatile / llama-3.1-8b-instant (16/08/2026).
+  const primary = process.env.GROQ_TRANSLATE_MODEL ?? 'openai/gpt-oss-120b'
+  const fallback = process.env.GROQ_TRANSLATE_MODEL_FALLBACK ?? 'openai/gpt-oss-20b'
   const prompt = buildPrompt(text, context)
 
   let res: Response | null = null

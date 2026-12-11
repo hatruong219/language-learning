@@ -120,7 +120,8 @@ async function callGroq(apiKey: string, model: string, prompt: string): Promise<
       model,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.2,
-      max_tokens: 2048,
+      max_tokens: 4096,
+      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
     }),
   })
 }
@@ -134,8 +135,9 @@ export async function gradeWritingWithGroq(
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) throw new Error('GROQ_API_KEY chưa được cấu hình')
 
-  const primaryModel = process.env.GROQ_MODEL ?? 'llama-3.3-70b-versatile'
-  const fallbackModel = process.env.GROQ_MODEL_FALLBACK ?? 'llama-3.1-8b-instant'
+  // Groq đã khai tử llama-3.3-70b-versatile / llama-3.1-8b-instant (16/08/2026).
+  const primaryModel = process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b'
+  const fallbackModel = process.env.GROQ_MODEL_FALLBACK ?? 'openai/gpt-oss-20b'
 
   const prompt = buildGradingPrompt(prompt_vi, response, min_words, jlpt_level)
 
