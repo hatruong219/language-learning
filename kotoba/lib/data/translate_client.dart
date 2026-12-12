@@ -21,8 +21,10 @@ class TranslatedWord {
 }
 
 class TranslatedGrammar {
-  const TranslatedGrammar(this.pattern, this.vi);
-  final String pattern, vi;
+  const TranslatedGrammar(this.pattern, this.vi, [this.match = '']);
+
+  /// Công thức, vd "N + まで". [match] là phần khớp trong đoạn, vd "駅まで".
+  final String pattern, vi, match;
 }
 
 /// Kết quả dịch một đoạn bôi đen (Groq, qua `/kotoba-app/api/translate`).
@@ -50,7 +52,7 @@ class Translation {
     ],
     grammar: [
       for (final g in (j['grammar'] as List? ?? const []))
-        if (g is Map) TranslatedGrammar(_s(g['pattern']), _s(g['vi'])),
+        if (g is Map) TranslatedGrammar(_s(g['pattern']), _s(g['vi']), _s(g['match'])),
     ],
   );
 
@@ -61,7 +63,7 @@ class Translation {
       for (final w in words) {'jp': w.jp, 'reading': w.reading, 'vi': w.vi},
     ],
     'grammar': [
-      for (final g in grammar) {'pattern': g.pattern, 'vi': g.vi},
+      for (final g in grammar) {'pattern': g.pattern, 'match': g.match, 'vi': g.vi},
     ],
   };
 }
@@ -74,7 +76,8 @@ class TranslateClient {
       _url = Uri.parse(url ?? '$apiBase/api/translate'),
       _kv = kv;
 
-  static const cacheKey = 'translate-cache.json';
+  // v2: ngữ pháp dạng công thức; bản dịch kiểu cũ bỏ đi.
+  static const cacheKey = 'translate-cache-v2.json';
   static const maxCached = 400;
   static const _timeout = Duration(seconds: 25);
 

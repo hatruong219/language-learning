@@ -164,7 +164,9 @@ void main() {
               'words': [
                 {'jp': 'いきました', 'reading': 'いきました', 'vi': 'đi (quá khứ)'},
               ],
-              'grammar': [],
+              'grammar': [
+                {'pattern': 'V-ます → V-ました', 'match': 'いきました', 'vi': 'quá khứ lịch sự'},
+              ],
             }),
             200,
             headers: {'content-type': 'application/json; charset=utf-8'},
@@ -184,7 +186,10 @@ void main() {
         url: 'https://x/api/translate',
         client: MockClient((_) async => throw StateError('không được gọi mạng')),
       );
-      expect((await again.translate('いきました')).vi, 'đã đi');
+      final back = await again.translate('いきました');
+      expect(back.vi, 'đã đi');
+      expect(back.grammar.single.pattern, 'V-ます → V-ました');
+      expect(back.grammar.single.match, 'いきました');
     });
 
     test('lỗi máy chủ thành câu hiển thị được', () async {

@@ -245,19 +245,40 @@ class _AiResult extends StatelessWidget {
               Text('Ngữ pháp', style: label()),
               const SizedBox(height: 4),
               for (final g in t.grammar)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: g.pattern,
-                          style: TextStyle(fontWeight: FontWeight.w600, color: c.ai),
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    color: c.aiWash,
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        g.pattern,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: c.ai,
                         ),
-                        TextSpan(text: '  ${g.vi}', style: TextStyle(color: c.ink)),
-                      ],
-                    ),
-                    style: const TextStyle(fontSize: 15, height: 1.4),
+                      ),
+                      if (g.match.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Trong câu: ${g.match}',
+                            style: TextStyle(fontSize: 14, color: c.inkSoft),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          g.vi,
+                          style: TextStyle(fontSize: 15, height: 1.4, color: c.ink),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

@@ -24,6 +24,7 @@ export interface TranslateWord {
 
 export interface TranslateGrammar {
   pattern: string
+  match: string
   vi: string
 }
 
@@ -47,12 +48,16 @@ Yêu cầu:
 - "vi": bản dịch tiếng Việt tự nhiên của ĐOẠN BÔI ĐEN (nếu chỉ là một từ thì ghi nghĩa của từ trong ngữ cảnh).
 - "reading": cách đọc toàn bộ đoạn bôi đen bằng hiragana (giữ nguyên dấu câu).
 - "words": các từ có nghĩa trong đoạn (bỏ trợ từ đơn như は, を, に), theo thứ tự xuất hiện, tối đa 12. "jp" chép đúng chữ trong đoạn, "reading" hiragana, "vi" nghĩa ngắn. Động từ/tính từ đã chia thì "vi" ghi kèm dạng gốc, ví dụ "đi (行く, quá khứ lịch sự)".
-- "grammar": mẫu ngữ pháp có trong đoạn (ví dụ "〜たいです", "〜より〜のほうが"), mỗi mẫu một câu giải thích tiếng Việt ngắn. Không có thì để mảng rỗng.
+- "grammar": các cấu trúc ngữ pháp có trong đoạn, theo thứ tự xuất hiện, tối đa 6. Không có thì để mảng rỗng.
+  + "pattern": viết dạng CÔNG THỨC, chỗ trống ghi loại từ: N (danh từ), V-ます, V-て, V-る (thể từ điển), V-た, V-ない, A-い (tính từ đuôi い), A-な (tính từ đuôi な); nhiều chỗ trống cùng loại thì đánh số N1, N2. Nối các phần bằng " + ". Ví dụ: "N + まで", "N1 + より + N2 + のほうが + A", "V-て + ください", "A-い + です", "N + が + あります".
+  + "match": phần chữ Nhật trong ĐOẠN BÔI ĐEN khớp với công thức, chép đúng chữ, ví dụ "駅まで".
+  + "vi": một câu tiếng Việt ngắn giải thích nghĩa/cách dùng, ví dụ "đến N (giới hạn điểm cuối)".
+  Cả trợ từ quan trọng (まで, から, で, に, が…) và đuôi chia (ます, ました, ません, たい…) đều tính là cấu trúc.
 - Chỉ dùng chữ Nhật có sẵn trong đoạn bôi đen hoặc dạng gốc của chúng; phần giải thích viết tiếng Việt.
 - Không xưng hô, không lời chào.
 
 Trả về JSON thuần (không markdown):
-{"vi": "...", "reading": "...", "words": [{"jp": "...", "reading": "...", "vi": "..."}], "grammar": [{"pattern": "...", "vi": "..."}]}`
+{"vi": "...", "reading": "...", "words": [{"jp": "...", "reading": "...", "vi": "..."}], "grammar": [{"pattern": "...", "match": "...", "vi": "..."}]}`
 }
 
 function str(v: unknown, max = 400): string {
@@ -79,7 +84,7 @@ export function parseTranslation(content: string): TranslateResult {
     }).filter((w) => w.jp && w.vi),
     grammar: grammar.slice(0, 6).map((g) => {
       const o = (g ?? {}) as Record<string, unknown>
-      return { pattern: str(o.pattern, 60), vi: str(o.vi, 300) }
+      return { pattern: str(o.pattern, 80), match: str(o.match, 80), vi: str(o.vi, 300) }
     }).filter((g) => g.pattern && g.vi),
   }
   if (!result.vi) throw new TranslateError(502, 'Không dịch được đoạn này, thử lại.')
