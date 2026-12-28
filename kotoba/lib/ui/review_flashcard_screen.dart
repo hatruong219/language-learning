@@ -19,9 +19,10 @@ import 'motion.dart';
 /// "Chưa nhớ" bắt từ đó phải "Đã nhớ" thêm [WordProgress.recallTarget] lần
 /// (mỗi ngày một lần) mới được gỡ khỏi danh sách.
 ///
-/// [forced]: buổi ôn bắt buộc theo lịch — không có nút đóng, không vuốt lùi
-/// được, và chỉ lật những thẻ hôm nay chưa lật (mở lại giữa chừng thì làm
-/// tiếp). Mở tay từ Trang chủ thì lật cả danh sách và đóng lúc nào cũng được.
+/// [forced]: buổi ôn bắt buộc theo lịch — chỉ lật những thẻ hôm nay chưa lật
+/// (mở lại giữa chừng thì làm tiếp). Vẫn có nút "Để sau" để thoát; thoát giữa
+/// chừng thì màn trả về `false` và [ReviewGate] hoãn một lúc rồi mới bật lại.
+/// Mở tay từ Trang chủ thì lật cả danh sách và đóng lúc nào cũng được.
 class ReviewFlashcardScreen extends StatefulWidget {
   const ReviewFlashcardScreen({super.key, this.forced = false, this.now});
 
@@ -183,7 +184,7 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
 
   void _finish() {
     AppScope.of(context).settings.reviewDoneDay = dayKey(_now());
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -193,18 +194,16 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     final w = _current;
 
     return PopScope(
-      canPop: !widget.forced,
+      canPop: true,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          titleSpacing: widget.forced ? 20 : 4,
-          leading: widget.forced
-              ? null
-              : IconButton(
-                  tooltip: 'Đóng',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
+          titleSpacing: 4,
+          leading: IconButton(
+            tooltip: widget.forced ? 'Để sau' : 'Đóng',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).maybePop(false),
+          ),
           title: Text(widget.forced ? 'Giờ ôn bài' : 'Lật thẻ cần học lại'),
           actions: [
             if (w != null)

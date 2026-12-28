@@ -246,6 +246,39 @@ void main() {
       );
     });
 
+    testWidgets('giờ ôn bắt buộc vẫn thoát được bằng Để sau, hoãn 1 tiếng', (
+      tester,
+    ) async {
+      useIPhoneFrame(tester);
+      progress.starAll(vocab.words.take(2).map((w) => w.id));
+      var now = DateTime(2026, 12, 6, 22);
+      await tester.pumpWidget(
+        wrap(
+          ReviewGate(
+            now: () => now,
+            child: const Scaffold(body: Text('APP')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ ôn bài'), findsOneWidget);
+      await tester.tap(find.byTooltip('Để sau'));
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ ôn bài'), findsNothing);
+      expect(find.text('APP'), findsOneWidget);
+
+      // Trong giờ hoãn không bật lại.
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ ôn bài'), findsNothing);
+
+      // Hết giờ hoãn thì bật lại.
+      now = now.add(const Duration(hours: 1, minutes: 1));
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ ôn bài'), findsOneWidget);
+    });
+
     testWidgets('chưa tới giờ thì không chặn', (tester) async {
       useIPhoneFrame(tester);
       progress.starAll(vocab.words.take(2).map((w) => w.id));

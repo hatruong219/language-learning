@@ -30,6 +30,10 @@ class _ReviewGateState extends State<ReviewGate> with WidgetsBindingObserver {
   /// "Đã nhớ" nhưng màn đã mở thì phải ở đó tới khi bấm "Vào app".
   bool _showing = false;
 
+  /// Bấm "Để sau" thoát giữa chừng thì không bật lại trước giờ này.
+  DateTime? _snoozedUntil;
+  static const snooze = Duration(hours: 1);
+
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   @override
@@ -70,6 +74,8 @@ class _ReviewGateState extends State<ReviewGate> with WidgetsBindingObserver {
     final scope = _scope;
     if (!mounted || _showing || scope == null) return;
     final now = _now();
+    final until = _snoozedUntil;
+    if (until != null && now.isBefore(until)) return;
     final s = scope.settings;
     final starred = scope.vocabulary.byIds(scope.progress.starredIds);
     final pending = pendingToday(
@@ -87,11 +93,14 @@ class _ReviewGateState extends State<ReviewGate> with WidgetsBindingObserver {
     _showing = true;
     Navigator.of(context, rootNavigator: true)
         .push(
-          MaterialPageRoute<void>(
+          MaterialPageRoute<bool>(
             fullscreenDialog: true,
             builder: (_) => ReviewFlashcardScreen(forced: true, now: widget.now),
           ),
         )
+        .then((done) {
+          if (done != true) _snoozedUntil = _now().add(snooze);
+        })
         .whenComplete(() => _showing = false);
   }
 
