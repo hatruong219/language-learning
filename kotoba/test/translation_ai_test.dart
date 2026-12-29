@@ -65,6 +65,7 @@ Map<String, dynamic> fakeCorrection(List items) => {
     {
       'vi': 'Anh Miller cũng là kỹ sư phải không?',
       'hints': ['エンジニア'],
+      'ref': 'ミラーさんもエンジニアですか。',
     },
     {'vi': 'Tôi cũng là sinh viên.', 'hints': []},
     {'vi': 'Chị Lan cũng 20 tuổi.', 'hints': []},
@@ -137,6 +138,9 @@ void main() {
     expect(c.items.first.errors.single.fix, 'も');
     expect(c.correctCount, 1);
     expect(c.next.length, 3);
+    // Đáp án ẩn của câu mới: gửi lại khi chữa, không hiện trong đề.
+    expect(c.next.first.ref, 'ミラーさんもエンジニアですか。');
+    expect(c.next.first.prompt, isNot(contains('ミラー')));
   });
 
   testWidgets('làm bài → nộp → thấy bảng chữa → làm 3 câu mới', (tester) async {

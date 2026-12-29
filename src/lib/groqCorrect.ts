@@ -39,7 +39,7 @@ export interface CorrectItem {
 export interface CorrectResult {
   items: CorrectItem[]
   summary: string[]
-  next: Array<{ vi: string; hints: string[] }>
+  next: Array<{ vi: string; hints: string[]; ref: string }>
 }
 
 export function lessonRange(lessons: number[]): string {
@@ -88,7 +88,7 @@ Bước 2. So bài anh với câu đúng TỪNG CHỮ, soi kỹ những chỗ ng
   - số, giờ, ngày: 5 giờ = **ごじ**, 4 giờ = **よじ**, 9 giờ = **くじ**; "chiều" = **ごご** đặt TRƯỚC giờ (ごご ごじ).
   - danh từ, động từ đúng từ (かさ ≠ けさ), đuôi đúng thì (ます/ました/ません/ませんでした).
   Khác nghĩa so với đề dù chỉ một trợ từ hay một chữ この/あの là SAI, verdict "wrong". Chỉ ghi "correct" khi nghĩa khớp đề hoàn toàn.
-Bước 3. Câu anh viết khác câu đúng nhưng vẫn đúng nghĩa, đúng ngữ pháp (vd thêm/bớt わたしは, kana thay chữ Hán) thì "correct".
+Bước 3. KHÔNG tính là lỗi (vẫn "correct" nếu không còn lỗi khác): đổi thứ tự các cụm bổ ngữ (でんしゃで きょうとへ hay きょうとへ でんしゃで đều đúng), thêm/bớt わたしは, viết kana thay chữ Hán, khoảng trắng, dấu câu. Không ghi những thứ đó vào "errors".
 
 VÍ DỤ CHỮA (chỉ để học cách chữa, không chép vào kết quả):
 - Đề "Anh Santos cũng là nhân viên công ty phải không?", anh viết サントスさんはかいしゃいんですか。 → wrong; answer サントスさん**も**かいしゃいんですか。; lỗi は → も: "cũng" dùng **も** thay chỗ は (bài 1), kind "ngữ pháp".
@@ -108,9 +108,9 @@ Trả về JSON thuần (không markdown bao ngoài), đúng ${items.length} ph�
   ],
   "summary": ["2–3 dòng tổng kết: số câu đúng, lỗi lặp lại, bài cần ôn"],
   "next": [
-    {"vi": "MỘT câu tiếng Việt mới đánh vào lỗi anh vừa mắc", "hints": ["1–2 từ khó, kana, dạng từ điển/ます; KHÔNG ghi cả cụm đáp án"]},
-    {"vi": "câu thứ hai", "hints": []},
-    {"vi": "câu thứ ba", "hints": []}
+    {"vi": "MỘT câu tiếng Việt mới đánh vào lỗi anh vừa mắc", "hints": ["1–2 từ khó, kana, dạng ます; KHÔNG ghi cả cụm đáp án"], "ref": "đáp án tiếng Nhật của câu này (app giấu, chỉ dùng khi chữa lần sau)"},
+    {"vi": "câu thứ hai", "hints": [], "ref": "..."},
+    {"vi": "câu thứ ba", "hints": [], "ref": "..."}
   ]
 }
 "next" có ĐÚNG 3 phần tử, mỗi phần tử một câu.
@@ -157,12 +157,15 @@ export function parseCorrection(content: string, expected: number): CorrectResul
       },
     }
   })
+  for (const it of items) {
+    if (!it.answer && it.verdict === 'correct') it.answer = it.user
+  }
   if (items.length !== expected || items.some((it) => !it.answer)) {
     throw new TranslateError(502, 'AI chữa thiếu câu, thử lại.')
   }
   const next = (Array.isArray(obj.next) ? obj.next : []).slice(0, 3).map((n) => {
     const o = (n ?? {}) as Record<string, unknown>
-    return { vi: str(o.vi, 200), hints: strList(o.hints, 6, 40) }
+    return { vi: str(o.vi, 200), hints: strList(o.hints, 6, 40), ref: str(o.ref, 200) }
   }).filter((n) => n.vi)
   return { items, summary: strList(obj.summary, 4, 400), next }
 }
@@ -194,7 +197,8 @@ export async function correctTranslations(items: CorrectInput[], lessons: number
 
   const started = Date.now()
   let lastError: TranslateError | null = null
-  const plan: Array<[string, string]> = [[primary, 'high'], [fallback, 'medium']]
+  // Model chính đôi khi trả JSON thiếu câu: thử lại nó một lần rồi mới xuống model nhỏ.
+  const plan: Array<[string, string]> = [[primary, 'high'], [primary, 'high'], [fallback, 'medium']]
   for (const [model, effort] of plan) {
     const left = BUDGET_MS - (Date.now() - started)
     if (left < 15_000) break // không đủ thời gian cho lượt dự phòng
