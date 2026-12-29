@@ -13,6 +13,7 @@ import 'package:mnn_flashcard/data/vocabulary.dart';
 import 'package:mnn_flashcard/speech/speech_service.dart';
 import 'package:mnn_flashcard/theme.dart';
 import 'package:mnn_flashcard/ui/daily_plan_screen.dart';
+import 'package:mnn_flashcard/ui/daily_tabs.dart';
 import 'package:mnn_flashcard/ui/daily_study_screen.dart';
 import 'package:mnn_flashcard/ui/handwriting_pad.dart';
 
@@ -291,4 +292,28 @@ void main() {
       expect(find.text(b.meaning), findsOneWidget);
     },
   );
+
+  testWidgets('tab Từ vựng: đủ 4 tab con, mở được Luyện tập', (tester) async {
+    tester.view.physicalSize = const Size(1125, 2001);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrap(
+        const DailyTabs(),
+        SettingsStore.inMemory(),
+        ProgressStore.inMemory(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Font test là ô vuông nên không đo bề rộng thật được; chỉ kiểm có đủ
+    // bốn tab và bấm được (cuộn tới nếu cần).
+    for (final t in ['Học ngay', 'Lịch tuần', 'Luyện tập', 'Thi thử']) {
+      expect(find.text(t), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text('Luyện tập'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luyện tập'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn bài để bắt đầu'), findsOneWidget);
+  });
 }

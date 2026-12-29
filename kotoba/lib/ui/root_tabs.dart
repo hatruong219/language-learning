@@ -7,11 +7,12 @@ import 'grammar_tabs.dart';
 import 'home_screen.dart';
 import 'kanji_tabs.dart';
 import 'motion.dart';
-import 'quiz_screen.dart';
 import 'settings_screen.dart';
 import 'storage_banner.dart';
 
-/// Sáu tab dưới đáy: Trang chủ · Luyện tập · Từ vựng · Kanji · Ngữ pháp · Cài đặt.
+/// Năm tab dưới đáy: Trang chủ · Từ vựng · Kanji · Ngữ pháp · Cài đặt.
+///
+/// Luyện tập đã gộp vào Từ vựng (tab con), cùng là ôn từ.
 ///
 /// Cài đặt luôn nằm cuối. Chỉ số tab đổi khi chèn thêm, nên mọi nơi gọi
 /// `goTo` dùng hằng số bên dưới thay vì số trần.
@@ -21,11 +22,10 @@ class RootTabs extends StatefulWidget {
   /// Chỉ số các tab. Đặt tên để chỗ gọi không phải viết số trần — chèn tab
   /// Kanji vào giữa là chỉ sửa ở đây.
   static const int tabHome = 0;
-  static const int tabPractice = 1;
-  static const int tabDaily = 2;
-  static const int tabKanji = 3;
-  static const int tabGrammar = 4;
-  static const int tabSettings = 5;
+  static const int tabDaily = 1;
+  static const int tabKanji = 2;
+  static const int tabGrammar = 3;
+  static const int tabSettings = 4;
 
   /// Cho phép màn trạng thái trống nhảy thẳng sang tab Luyện tập.
   static void goTo(BuildContext context, int index) =>
@@ -40,13 +40,12 @@ class _RootTabsState extends State<RootTabs> {
 
   // Giữ nguyên trạng thái từng tab khi chuyển qua lại — đang cuộn giữa danh
   // sách mà quay lại thấy nhảy về đầu thì rất khó chịu.
-  final _pages = const [
-    HomeScreen(),
-    QuizScreen(),
-    DailyTabs(),
-    KanjiTabs(),
-    GrammarTabs(),
-    SettingsScreen(),
+  final _pages = [
+    const HomeScreen(),
+    DailyTabs(key: DailyTabs.globalKey),
+    const KanjiTabs(),
+    const GrammarTabs(),
+    const SettingsScreen(),
   ];
 
   void _select(int i) => setState(() => _index = i);
@@ -73,14 +72,14 @@ class _RootTabsState extends State<RootTabs> {
             ),
           ],
         ),
-        // Kẹp cỡ chữ NHÃN TAB ở ×1.15 (sáu tab nên chật hơn), không để nó theo hệ thống.
+        // Kẹp cỡ chữ NHÃN TAB ở ×1.3, không để nó theo hệ thống.
         //
         // Năm tab thì mỗi nhãn chỉ còn một phần năm bề rộng. Ở iPhone SE
         // cỡ chữ ×2.0 nhãn "Trang chủ" bị cắt mất chữ, và bản release cắt âm
         // thầm nên nhìn như lỗi hiển thị. Kẹp ở đây chứ không kẹp cả app: phần
         // nội dung vẫn phải phóng to được cho người cần.
         child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
+          maxScaleFactor: 1.3,
           child: BottomNavigationBar(
             currentIndex: _index,
             onTap: _select,
@@ -89,11 +88,6 @@ class _RootTabsState extends State<RootTabs> {
                 icon: _TabIcon(Icons.home_outlined),
                 activeIcon: _TabIcon(Icons.home_rounded, active: true),
                 label: 'Trang chủ',
-              ),
-              BottomNavigationBarItem(
-                icon: _TabIcon(Icons.school_outlined),
-                activeIcon: _TabIcon(Icons.school_rounded, active: true),
-                label: 'Luyện tập',
               ),
               BottomNavigationBarItem(
                 icon: _TabIcon(Icons.edit_note_outlined),

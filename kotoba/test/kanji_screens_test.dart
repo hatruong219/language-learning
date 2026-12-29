@@ -59,28 +59,28 @@ void main() {
         ),
       );
 
-  testWidgets('Từ vựng thứ ba, Kanji thứ tư, Ngữ pháp thứ năm, Cài đặt cuối', (
-    tester,
-  ) async {
-    await tester.pumpWidget(wrap(const RootTabs()));
-    await tester.pumpAndSettle();
-    final bar = tester.widget<BottomNavigationBar>(
-      find.byType(BottomNavigationBar),
-    );
-    expect(bar.items.map((i) => i.label), [
-      'Trang chủ',
-      'Luyện tập',
-      'Từ vựng',
-      'Kanji',
-      'Ngữ pháp',
-      'Cài đặt',
-    ]);
-    expect(RootTabs.tabDaily, 2);
-    expect(RootTabs.tabKanji, 3);
-    expect(RootTabs.tabGrammar, 4);
-    // Cài đặt LUÔN cuối. Chèn tab mới thì chèn trước nó, không đẩy nó lên.
-    expect(RootTabs.tabSettings, 5);
-  });
+  testWidgets(
+    'Từ vựng thứ hai (gồm Luyện tập), Kanji thứ ba, Ngữ pháp thứ tư, Cài đặt cuối',
+    (tester) async {
+      await tester.pumpWidget(wrap(const RootTabs()));
+      await tester.pumpAndSettle();
+      final bar = tester.widget<BottomNavigationBar>(
+        find.byType(BottomNavigationBar),
+      );
+      expect(bar.items.map((i) => i.label), [
+        'Trang chủ',
+        'Từ vựng',
+        'Kanji',
+        'Ngữ pháp',
+        'Cài đặt',
+      ]);
+      expect(RootTabs.tabDaily, 1);
+      expect(RootTabs.tabKanji, 2);
+      expect(RootTabs.tabGrammar, 3);
+      // Cài đặt LUÔN cuối. Chèn tab mới thì chèn trước nó, không đẩy nó lên.
+      expect(RootTabs.tabSettings, 4);
+    },
+  );
 
   testWidgets('tab Kanji còn đúng hai mục con', (tester) async {
     await tester.pumpWidget(wrap(const KanjiTabs()));

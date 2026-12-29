@@ -110,6 +110,15 @@ void main() {
   /// mới chạm được nút. `ensureVisible` mô phỏng đúng thao tác đó thay vì
   /// chạm mù vào toạ độ hiện tại.
   Future<void> startQuizSession(WidgetTester tester) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Từ vựng'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Luyện tập').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Luyện tập').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Chọn bài'));
@@ -129,6 +138,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Từ vựng'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Luyện tập').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Luyện tập').last);
     await tester.pumpAndSettle();
 
@@ -182,6 +200,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Từ vựng'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Luyện tập').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Luyện tập').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Chọn bài'));

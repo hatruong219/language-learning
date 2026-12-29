@@ -13,7 +13,11 @@ import 'summary_screen.dart';
 import 'word_row.dart';
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key});
+  const QuizScreen({super.key, this.embedded = false});
+
+  /// Nhúng làm tab con "Luyện tập" của tab Từ vựng: không có thanh tiêu đề và
+  /// tab Thi thử riêng (tab cha đã có), nút Gõ/Nói chuyển xuống đầu danh sách.
+  final bool embedded;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -136,6 +140,9 @@ class _QuizScreenState extends State<QuizScreen> {
       fontSize: 14,
       fontWeight: w,
     );
+    if (widget.embedded) {
+      return s == null ? QuizIntro(onPick: _pickLessons) : _sessionBody(c, s);
+    }
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -159,7 +166,10 @@ class _QuizScreenState extends State<QuizScreen> {
             dividerColor: c.line,
             labelStyle: tabStyle(FontWeight.w600),
             unselectedLabelStyle: tabStyle(FontWeight.w500),
-            tabs: const [Tab(text: 'Từ vựng'), Tab(text: 'Thi thử')],
+            tabs: const [
+              Tab(text: 'Từ vựng'),
+              Tab(text: 'Thi thử'),
+            ],
           ),
         ),
         // "Cần học lại" nằm TRONG bộ chọn bài, không phải nút riêng ở đây hay
@@ -179,8 +189,16 @@ class _QuizScreenState extends State<QuizScreen> {
     final scope = AppScope.of(context);
     return Column(
       children: [
+        if (widget.embedded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: ModeToggle(mode: s.mode, onChanged: (m) => s.mode = m),
+            ),
+          ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          padding: EdgeInsets.fromLTRB(20, widget.embedded ? 8 : 0, 20, 10),
           child: Row(
             children: [
               // Chip co được, ô đếm thì không: chữ "3/40" ngắn và quan trọng

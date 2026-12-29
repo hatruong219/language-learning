@@ -324,7 +324,7 @@ class StatsEmpty extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Làm một phiên ở tab Luyện tập hoặc Kanji, số liệu sẽ hiện ở đây.',
+              'Làm một phiên ở Từ vựng → Luyện tập hoặc Kanji, số liệu sẽ hiện ở đây.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, height: 1.45, color: c.inkFaint),
             ),

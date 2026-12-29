@@ -10,6 +10,7 @@ import 'home_empty.dart';
 import 'home_widgets.dart';
 import 'lesson_picker.dart';
 import 'review_flashcard_screen.dart';
+import 'daily_tabs.dart';
 import 'root_tabs.dart';
 
 enum HomeFilter { starred, byLesson, all }
@@ -203,8 +204,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? HomeEmpty(
                     searching: searching,
                     filter: _filter,
-                    onStartQuiz: () =>
-                        RootTabs.goTo(context, RootTabs.tabPractice),
+                    onStartQuiz: () {
+                      RootTabs.goTo(context, RootTabs.tabDaily);
+                      DailyTabs.select(DailyTabs.tabPractice);
+                    },
                     onBrowseLessons: _pickLessons,
                   )
                 : WordList(

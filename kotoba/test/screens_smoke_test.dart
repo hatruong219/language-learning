@@ -181,6 +181,15 @@ void main() {
     await tester.pumpWidget(wrap(const RootTabs()));
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Từ vựng'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Luyện tập').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Luyện tập').last);
     await tester.pumpAndSettle();
     expect(find.text('Chọn bài để bắt đầu'), findsOneWidget);

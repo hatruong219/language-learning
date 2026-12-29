@@ -116,6 +116,15 @@ void main() {
     // IndexedStack dựng đủ năm tab, kể cả tab đang ẩn (skipOffstage: false).
     expect(offenders(tester), isEmpty);
 
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Từ vựng'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Luyện tập').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Luyện tập').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn bài'));
