@@ -129,6 +129,15 @@ function strList(v: unknown, maxItems: number, max = MAX_FIELD): string[] {
   return Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, maxItems) : []
 }
 
+/** Hai cụm chỉ khác nhau thứ tự chữ (bỏ khoảng trắng, dấu câu). */
+export function isReorder(a: string, b: string): boolean {
+  const norm = (x: string) => x.replace(/[\s、。,.・]/g, '')
+  const x = norm(a)
+  const y = norm(b)
+  if (!x || x === y || x.length !== y.length) return false
+  return [...x].sort().join('') === [...y].sort().join('')
+}
+
 export function parseCorrection(content: string, expected: number): CorrectResult {
   const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
   let raw: unknown
@@ -163,6 +172,11 @@ export function parseCorrection(content: string, expected: number): CorrectResul
   })
   for (const it of items) {
     if (!it.answer && it.verdict === 'correct') it.answer = it.user
+    // Model vẫn hay bắt "lỗi" đổi thứ tự cụm (きょうとへ でんしゃで ↔ でんしゃで きょうとへ)
+    // dù prompt dặn không: lỗi nào chỉ là hoán vị đúng các chữ ấy thì bỏ.
+    const before = it.errors.length
+    it.errors = it.errors.filter((e) => !isReorder(e.wrote, e.fix))
+    if (before > 0 && it.errors.length === 0 && it.verdict === 'wrong') it.verdict = 'correct'
   }
   if (items.length !== expected || items.some((it) => !it.answer)) {
     throw new TranslateError(502, 'AI chữa thiếu câu, thử lại.')
