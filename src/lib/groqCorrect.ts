@@ -113,7 +113,11 @@ Trả về JSON thuần (không markdown bao ngoài), đúng ${items.length} ph�
     {"vi": "câu thứ ba", "hints": [], "ref": "..."}
   ]
 }
-"next" có ĐÚNG 3 phần tử, mỗi phần tử một câu.
+"next" có ĐÚNG 3 phần tử, mỗi phần tử một câu, theo luật:
+- Câu MỚI, không lặp lại câu nào trong đề: đổi người, danh từ, động từ, nơi chốn, nhưng giữ đúng điểm ngữ pháp anh vừa sai (vd sai も thì câu mới cũng cần も).
+- Chỉ dùng từ vựng và ngữ pháp trong phạm vi ${range}.
+- "ref" là bản dịch ĐÚNG của chính câu "vi" đó (cùng người, cùng phương tiện, cùng thời gian), viết kana.
+- "hints" chỉ ghi danh từ/động từ có thể anh chưa nhớ (kana, động từ dạng ます). KHÔNG ghi trợ từ (も, と, で…), KHÔNG ghi đuôi (ます, ました), không ghi cả cụm đáp án. Không cần gợi ý thì để mảng rỗng.
 Trong "notes", "why", "meaning", "summary" có thể bọc chữ Nhật quan trọng trong **...** để in đậm.`
 }
 
