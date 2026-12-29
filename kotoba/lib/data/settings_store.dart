@@ -210,6 +210,29 @@ class SettingsStore extends ChangeNotifier {
   bool get dailyWrite => _get('dailyWrite', true);
   set dailyWrite(bool v) => _set('dailyWrite', v);
 
+  // ── Luyện dịch (AI chữa) ─────────────────────────────────────
+  /// Bài đang làm / vừa chữa: {lessons, items, correction?}. Giữ lại để iPhone
+  /// tắt app giữa chừng thì mở lên vẫn còn bài và lời chữa.
+  Map<String, dynamic>? get translateWork {
+    final v = _raw['translateWork'];
+    return v is Map ? v.cast<String, dynamic>() : null;
+  }
+
+  set translateWork(Map<String, dynamic>? v) =>
+      v == null ? _remove('translateWork') : _set('translateWork', v);
+
+  /// Số câu mỗi bài dịch.
+  int get translateCount {
+    final v = _raw['translateCount'];
+    return v is num ? v.toInt().clamp(3, 12) : 8;
+  }
+
+  set translateCount(int v) => _set('translateCount', v.clamp(3, 12));
+
+  /// Hiện gợi ý từ trong ngoặc sau đề.
+  bool get translateHints => _get('translateHints', true);
+  set translateHints(bool v) => _set('translateHints', v);
+
   /// Tab Học ngay xáo trộn thứ tự từ (mặc định theo thứ tự bài).
   bool get dailyShuffle => _get('dailyShuffle', false);
   set dailyShuffle(bool v) => _set('dailyShuffle', v);

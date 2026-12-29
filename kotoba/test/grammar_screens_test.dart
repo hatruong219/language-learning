@@ -156,72 +156,7 @@ void main() {
     });
   });
 
-  group('Luyện dịch', () {
-    Future<void> openTranslation(WidgetTester tester) async {
-      await tester.pumpWidget(wrap(const GrammarTabs()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Luyện dịch'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('gõ đúng thì báo đúng, KHÔNG hiện bảng đối chiếu', (
-      tester,
-    ) async {
-      await openTranslation(tester);
-      await tester.tap(find.text('Bắt đầu · 10 câu'));
-      await tester.pumpAndSettle();
-
-      // Lấy đáp án của đúng câu đang hiện, gõ vào.
-      final prompt = tester
-          .widgetList<Text>(find.byType(Text))
-          .map((t) => t.data)
-          .whereType<String>()
-          .toList();
-      final g = loadGrammarFixture();
-      final shown = g.sentences.firstWhere((s) => prompt.contains(s.vi));
-
-      await tester.enterText(find.byType(TextField), shown.jaKanji);
-      await tester.tap(find.text('Kiểm tra'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Đúng rồi'), findsOneWidget);
-      // Đúng rồi thì không có gì để đối chiếu.
-      expect(find.text('ĐỐI CHIẾU'), findsNothing);
-      expect(find.text('ĐÁP ÁN'), findsOneWidget);
-    });
-
-    testWidgets('gõ sai thì hiện đối chiếu kèm chú thích thiếu/thừa', (
-      tester,
-    ) async {
-      await openTranslation(tester);
-      await tester.tap(find.text('Bắt đầu · 10 câu'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), 'これはぜんぜんちがう');
-      await tester.tap(find.text('Kiểm tra'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('ĐỐI CHIẾU'), findsOneWidget);
-      // Chú thích phải có cả ba, vì bản đối chiếu dùng cả màu lẫn kiểu gạch.
-      expect(find.text('đúng'), findsOneWidget);
-      expect(find.text('thiếu'), findsOneWidget);
-      expect(find.text('thừa'), findsOneWidget);
-    });
-
-    testWidgets('ô trống thì bấm Kiểm tra không làm gì, không nổ', (
-      tester,
-    ) async {
-      await openTranslation(tester);
-      await tester.tap(find.text('Bắt đầu · 10 câu'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Kiểm tra'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Kiểm tra'), findsOneWidget, reason: 'vẫn ở bước gõ');
-    });
-  });
+  // Luyện dịch (AI chữa) có test riêng: translation_ai_test.dart.
 
   group('cỡ chữ lớn trên máy nhỏ', () {
     for (final scale in [1.35, 2.0]) {
