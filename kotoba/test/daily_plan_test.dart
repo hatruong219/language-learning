@@ -132,7 +132,9 @@ void main() {
     );
   });
 
-  testWidgets('Học ngay · Gõ: sai thì hiện đáp án và gắn sao', (tester) async {
+  testWidgets('Học ngay · Gõ: sai thì hiện đáp án, có nút thêm vào chưa nhớ', (
+    tester,
+  ) async {
     final s = SettingsStore.inMemory()..dailyWrite = false;
     final p = ProgressStore.inMemory();
     s.setDailyPlans({
@@ -147,8 +149,13 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(s.dailyResultsOn('2026-12-29')[first.id], isFalse);
-    expect(p.isStarred(first.id), isTrue);
     expect(find.byIcon(Icons.cancel_rounded), findsOneWidget);
+    // Sai không tự thêm — anh tự bấm nút.
+    expect(p.isStarred(first.id), isFalse);
+    await tester.tap(find.text('Thêm vào chưa nhớ'));
+    await tester.pumpAndSettle();
+    expect(p.isStarred(first.id), isTrue);
+    expect(find.text('Đã vào chưa nhớ'), findsOneWidget);
 
     await tester.tap(find.text('Làm lại').first);
     await tester.pumpAndSettle();
@@ -194,8 +201,13 @@ void main() {
       tester.view.physicalSize = const Size(1125, 2001);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
-      final s = SettingsStore.inMemory()..dailyWrite = write;
+      final s = SettingsStore.inMemory()
+        ..dailyWrite = write
+        ..dailyShuffle = !write;
       final p = ProgressStore.inMemory();
+      for (final w in vocab.byLessons({1}).take(3)) {
+        s.setDailyResult('2026-12-29', w.id, w.id.hashCode.isEven);
+      }
       s.setDailyPlans({
         '2026-12-29': const DayPlan(lessons: {1, 2}, starred: true),
       }, today: '2026-12-29');
@@ -217,4 +229,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Học ngay · xáo trộn: bỏ tiêu đề bài, tắt thì về thứ tự', (
+    tester,
+  ) async {
+    final s = SettingsStore.inMemory()..dailyWrite = false;
+    final p = ProgressStore.inMemory();
+    s.setDailyPlans({
+      '2026-12-29': const DayPlan(lessons: {1}),
+    }, today: '2026-12-29');
+    await tester.pumpWidget(wrap(DailyStudyScreen(now: () => today), s, p));
+    await tester.pumpAndSettle();
+    expect(find.text('BÀI 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Xáo trộn thứ tự'));
+    await tester.pumpAndSettle();
+    expect(s.dailyShuffle, isTrue);
+    expect(find.text('BÀI 1'), findsNothing);
+    await tester.tap(find.byTooltip('Theo thứ tự bài'));
+    await tester.pumpAndSettle();
+    expect(s.dailyShuffle, isFalse);
+    expect(find.text('BÀI 1'), findsOneWidget);
+  });
 }

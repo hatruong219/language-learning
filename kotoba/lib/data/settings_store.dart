@@ -153,6 +153,16 @@ class SettingsStore extends ChangeNotifier {
   set reviewDoneDay(String? v) =>
       v == null ? _remove('reviewDoneDay') : _set('reviewDoneDay', v);
 
+  /// Bấm "Để sau" ở màn ôn bắt buộc: không bật lại trước giờ này.
+  DateTime? get reviewSnoozedUntil {
+    final v = _raw['reviewSnoozedUntil'];
+    return v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
+  }
+
+  set reviewSnoozedUntil(DateTime? v) => v == null
+      ? _remove('reviewSnoozedUntil')
+      : _set('reviewSnoozedUntil', v.millisecondsSinceEpoch);
+
   /// Thẻ đã lật trong ngày [day] — để mở lại giữa chừng thì làm tiếp, không
   /// lật lại từ đầu. Sang ngày khác thì coi như trống.
   Set<String> reviewSeenOn(String day) {
@@ -199,6 +209,10 @@ class SettingsStore extends ChangeNotifier {
   /// Chế độ của tab Học ngay: true = viết tay, false = gõ. Mặc định viết.
   bool get dailyWrite => _get('dailyWrite', true);
   set dailyWrite(bool v) => _set('dailyWrite', v);
+
+  /// Tab Học ngay xáo trộn thứ tự từ (mặc định theo thứ tự bài).
+  bool get dailyShuffle => _get('dailyShuffle', false);
+  set dailyShuffle(bool v) => _set('dailyShuffle', v);
 
   /// Kết quả trong ngày [day]: wordId → đúng/sai. Sang ngày khác là trống.
   Map<String, bool> dailyResultsOn(String day) {

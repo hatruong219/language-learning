@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -28,8 +30,12 @@ class _DailyStudyScreenState extends State<DailyStudyScreen> {
   /// Ô gõ, tạo khi cần.
   final Map<String, TextEditingController> _inputs = {};
 
-  /// Chụp danh sách từ gắn sao lúc mở ngày — làm sai một từ thì nó được gắn
-  /// sao, nhưng không được nhảy vào giữa danh sách đang học.
+  /// Hạt giống xáo trộn: đổi mỗi lần mở app hoặc bấm "Xáo lại", giữ nguyên
+  /// trong lúc học để danh sách không nhảy mỗi lần chấm một ô.
+  int _seed = Random().nextInt(1 << 31);
+
+  /// Chụp danh sách từ gắn sao lúc mở ngày — bấm thêm một từ vào "chưa nhớ"
+  /// thì nó không được nhảy vào giữa danh sách đang học.
   String? _snapDay;
   DayPlan? _snapPlan;
   List<String> _snapStarred = const [];
@@ -56,10 +62,6 @@ class _DailyStudyScreenState extends State<DailyStudyScreen> {
     final scope = AppScope.of(context);
     scope.settings.setDailyResult(day, w.id, correct);
     scope.progress.record(w.id, correct: correct);
-    // Sai thì đưa vào "Từ chưa nhớ" để những ngày sau gặp lại.
-    if (!correct && !scope.progress.isStarred(w.id)) {
-      scope.progress.setStarred(w.id, true);
-    }
   }
 
   Future<void> _write(String day, Word w) async {
@@ -164,7 +166,26 @@ class _DailyStudyScreenState extends State<DailyStudyScreen> {
                   onSelectionChanged: (v) => s.dailyWrite = v.first,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: s.dailyShuffle ? 'Xáo lại' : 'Xáo trộn thứ tự',
+                isSelected: s.dailyShuffle,
+                onPressed: () {
+                  setState(() => _seed = Random().nextInt(1 << 31));
+                  s.dailyShuffle = true;
+                },
+                style: IconButton.styleFrom(
+                  backgroundColor: s.dailyShuffle ? c.aiWash : null,
+                  foregroundColor: s.dailyShuffle ? c.ai : null,
+                ),
+                icon: const Icon(Icons.shuffle_rounded),
+              ),
+              if (s.dailyShuffle)
+                IconButton(
+                  tooltip: 'Theo thứ tự bài',
+                  onPressed: () => s.dailyShuffle = false,
+                  icon: const Icon(Icons.format_list_numbered_rounded),
+                ),
               IconButton(
                 tooltip: 'Làm lại từ đầu',
                 onPressed: results.isEmpty ? null : () => _reset(day),
@@ -194,11 +215,18 @@ class _DailyStudyScreenState extends State<DailyStudyScreen> {
       );
     }
 
-    // Phẳng hoá: tiêu đề nhóm + từng dòng, để ListView dựng lười.
+    // Phẳng hoá: tiêu đề nhóm + từng dòng, để ListView dựng lười. Xáo trộn
+    // thì trộn lẫn mọi nhóm, bỏ tiêu đề — còn tiêu đề "Bài 1" là còn gợi ý.
     final items = <Object>[];
-    for (final sec in sections) {
-      items.add(sec.title);
-      items.addAll(sec.words);
+    if (s.dailyShuffle) {
+      items.addAll(
+        [for (final sec in sections) ...sec.words]..shuffle(Random(_seed)),
+      );
+    } else {
+      for (final sec in sections) {
+        items.add(sec.title);
+        items.addAll(sec.words);
+      }
     }
     final write = s.dailyWrite;
     return ListView.builder(
@@ -300,7 +328,7 @@ class _DailyRow extends StatelessWidget {
               Expanded(child: write ? _writeCell(c) : _typeCell(c)),
             ],
           ),
-          if (mark != null) _answerLine(c, mark),
+          if (mark != null) _answerLine(context, c, mark),
         ],
       ),
     );
@@ -375,7 +403,8 @@ class _DailyRow extends StatelessWidget {
     );
   }
 
-  Widget _answerLine(Palette c, bool ok) {
+  Widget _answerLine(BuildContext context, Palette c, bool ok) {
+    final progress = AppScope.of(context).progress;
     final kanji = word.kanji?.trim();
     final shown = [
       word.reading.isEmpty ? word.word : word.reading,
@@ -383,24 +412,54 @@ class _DailyRow extends StatelessWidget {
     ].join('  ·  ');
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            size: 18,
-            color: ok ? c.matcha : c.shu,
+          Row(
+            children: [
+              Icon(
+                ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                size: 18,
+                color: ok ? c.matcha : c.shu,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  shown,
+                  style: TextStyle(fontSize: 17, color: c.ink),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(shown, style: TextStyle(fontSize: 16, color: c.ink)),
-          ),
-          TextButton(
-            onPressed: onClear,
-            style: TextButton.styleFrom(
-              foregroundColor: c.inkFaint,
-              visualDensity: VisualDensity.compact,
-            ),
-            child: const Text('Làm lại'),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              ValueListenableBuilder<bool>(
+                valueListenable: progress.starListenable(word.id),
+                builder: (context, starred, _) => TextButton.icon(
+                  onPressed: () => progress.setStarred(word.id, !starred),
+                  style: TextButton.styleFrom(
+                    foregroundColor: starred ? c.kincha : c.inkSoft,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: Icon(
+                    starred ? Icons.star_rounded : Icons.star_outline_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    starred ? 'Đã vào chưa nhớ' : 'Thêm vào chưa nhớ',
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onClear,
+                style: TextButton.styleFrom(
+                  foregroundColor: c.inkFaint,
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('Làm lại'),
+              ),
+            ],
           ),
         ],
       ),

@@ -62,10 +62,10 @@ void main() {
     });
 
     test('thẻ đã lật hôm nay không bị lật lại, giữ thứ tự', () {
-      expect(
-        pendingToday(orderedStarred: ['a', 'b', 'c'], seenToday: {'b'}),
-        ['a', 'c'],
-      );
+      expect(pendingToday(orderedStarred: ['a', 'b', 'c'], seenToday: {'b'}), [
+        'a',
+        'c',
+      ]);
     });
 
     test('thẻ đã lật chỉ tính trong đúng ngày', () {
@@ -93,20 +93,23 @@ void main() {
       expect(p.isStarred('a'), isFalse);
     });
 
-    test('đã "Chưa nhớ" thì phải "Đã nhớ" 3 lần, "Chưa nhớ" giữa chừng thì đếm lại', () {
-      final p = ProgressStore.inMemory()..setStarred('a', true);
-      expect(p.recordRecall('a', remembered: false), isFalse);
-      expect(p.of('a').recallNeed, 3);
-      expect(p.recordRecall('a', remembered: true), isFalse);
-      expect(p.recordRecall('a', remembered: true), isFalse);
-      expect(p.recordRecall('a', remembered: false), isFalse);
-      expect(p.of('a').recallNeed, 3);
-      expect(p.recordRecall('a', remembered: true), isFalse);
-      expect(p.recordRecall('a', remembered: true), isFalse);
-      expect(p.recordRecall('a', remembered: true), isTrue);
-      expect(p.isStarred('a'), isFalse);
-      expect(p.of('a').recallNeed, 0);
-    });
+    test(
+      'đã "Chưa nhớ" thì phải "Đã nhớ" 3 lần, "Chưa nhớ" giữa chừng thì đếm lại',
+      () {
+        final p = ProgressStore.inMemory()..setStarred('a', true);
+        expect(p.recordRecall('a', remembered: false), isFalse);
+        expect(p.of('a').recallNeed, 3);
+        expect(p.recordRecall('a', remembered: true), isFalse);
+        expect(p.recordRecall('a', remembered: true), isFalse);
+        expect(p.recordRecall('a', remembered: false), isFalse);
+        expect(p.of('a').recallNeed, 3);
+        expect(p.recordRecall('a', remembered: true), isFalse);
+        expect(p.recordRecall('a', remembered: true), isFalse);
+        expect(p.recordRecall('a', remembered: true), isTrue);
+        expect(p.isStarred('a'), isFalse);
+        expect(p.of('a').recallNeed, 0);
+      },
+    );
 
     test('gỡ sao bằng tay thì bỏ bộ đếm', () {
       final p = ProgressStore.inMemory()..setStarred('a', true);
@@ -191,7 +194,10 @@ void main() {
 
       await tester.pumpWidget(
         wrap(
-          ReviewGate(now: fixedNow, child: const Scaffold(body: Text('APP'))),
+          ReviewGate(
+            now: fixedNow,
+            child: const Scaffold(body: Text('APP')),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -240,10 +246,7 @@ void main() {
       // Lật rồi vẫn giữ nguyên khổ thẻ.
       await tester.tap(find.text('Lật thẻ'));
       await tester.pumpAndSettle();
-      expect(
-        tester.getSize(find.byKey(const ValueKey('review-card'))),
-        card,
-      );
+      expect(tester.getSize(find.byKey(const ValueKey('review-card'))), card);
     });
 
     testWidgets('giờ ôn bắt buộc vẫn thoát được bằng Để sau, hoãn 1 tiếng', (
@@ -277,6 +280,40 @@ void main() {
       await tester.pump(const Duration(seconds: 31));
       await tester.pumpAndSettle();
       expect(find.text('Giờ ôn bài'), findsOneWidget);
+    });
+
+    testWidgets('mở lại app trong giờ hoãn thì KHÔNG hiện lại màn ôn', (
+      tester,
+    ) async {
+      useIPhoneFrame(tester);
+      progress.starAll(vocab.words.take(2).map((w) => w.id));
+      final now = DateTime(2026, 12, 6, 22);
+      await tester.pumpWidget(
+        wrap(
+          ReviewGate(
+            now: () => now,
+            child: const Scaffold(body: Text('APP')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Để sau'));
+      await tester.pumpAndSettle();
+      expect(settings.reviewSnoozedUntil, now.add(ReviewGate.snooze));
+
+      // Tắt app mở lại: dựng ReviewGate mới tinh, cài đặt vẫn còn hạn hoãn.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        wrap(
+          ReviewGate(
+            now: () => now.add(const Duration(minutes: 10)),
+            child: const Scaffold(body: Text('APP')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ ôn bài'), findsNothing);
+      expect(find.text('APP'), findsOneWidget);
     });
 
     testWidgets('chưa tới giờ thì không chặn', (tester) async {
