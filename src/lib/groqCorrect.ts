@@ -6,7 +6,8 @@
 import { TranslateError } from './groqTranslate'
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions'
-const TIMEOUT_MS = 55_000
+/** Tổng thời gian route được chạy (maxDuration 60s), chừa chỗ cho phần còn lại. */
+const BUDGET_MS = 55_000
 
 export const MAX_ITEMS = 12
 export const MAX_FIELD = 300
@@ -78,20 +79,41 @@ ${de}
 BÀI LÀM:
 ${bai}
 
+CÁCH CHỮA MỖI CÂU (làm trong đầu, chỉ ghi kết quả):
+Bước 1. Tự dịch đề sang câu tiếng Nhật đúng, đúng nghĩa từng chữ của đề (có đáp án tham khảo thì dựa vào đó). Đây là "answer".
+Bước 2. So bài anh với câu đúng TỪNG CHỮ, soi kỹ những chỗ người mới học hay sai:
+  - "cũng" phải có **も** (không phải は); "và" giữa danh từ là **と**; "của" là **の**.
+  - "này / đó / kia" phải đúng **この/その/あの**, **これ/それ/あれ**, **ここ/そこ/あそこ**.
+  - trợ từ **は/が/を/に/へ/で/と/から/まで** đúng chỗ.
+  - số, giờ, ngày: 5 giờ = **ごじ**, 4 giờ = **よじ**, 9 giờ = **くじ**; "chiều" = **ごご** đặt TRƯỚC giờ (ごご ごじ).
+  - danh từ, động từ đúng từ (かさ ≠ けさ), đuôi đúng thì (ます/ました/ません/ませんでした).
+  Khác nghĩa so với đề dù chỉ một trợ từ hay một chữ この/あの là SAI, verdict "wrong". Chỉ ghi "correct" khi nghĩa khớp đề hoàn toàn.
+Bước 3. Câu anh viết khác câu đúng nhưng vẫn đúng nghĩa, đúng ngữ pháp (vd thêm/bớt わたしは, kana thay chữ Hán) thì "correct".
+
+VÍ DỤ CHỮA (chỉ để học cách chữa, không chép vào kết quả):
+- Đề "Anh Santos cũng là nhân viên công ty phải không?", anh viết サントスさんはかいしゃいんですか。 → wrong; answer サントスさん**も**かいしゃいんですか。; lỗi は → も: "cũng" dùng **も** thay chỗ は (bài 1), kind "ngữ pháp".
+- Đề "Cái ô kia là của ai? (かさ)", anh viết このけさはだれのですか。 → wrong; answer **あの** **かさ**はだれのですか。; lỗi この → あの: この = này, その = đó, あの = kia (bài 2), kind "ngữ pháp"; lỗi けさ → かさ: かさ = ô, けさ = sáng nay, kind "từ vựng".
+- Đề "Tôi làm việc từ 8 giờ đến 5 giờ.", anh viết わたしははちじからごごじまではたらきます。 → wrong; answer わたしははちじから**ごじ**まではたらきます。; lỗi ごごじ → ごじ: 5 giờ = ごじ, "5 giờ chiều" mới là ごご ごじ, kind "từ vựng".
+
 Trả về JSON thuần (không markdown bao ngoài), đúng ${items.length} phần tử "items" theo thứ tự câu:
 {
   "items": [
     {
+      "answer": "câu đúng (Bước 1), bọc cụm khác với bài anh trong **...**",
+      "user": "chép NGUYÊN VĂN bài anh, bọc cụm sai trong **...**; bỏ trống thì \"(bỏ trống)\"",
       "verdict": "correct" | "wrong" | "blank",
-      "user": "chép NGUYÊN VĂN bài anh, bọc cụm sai trong **...**; bỏ trống thì \\"(bỏ trống)\\"",
-      "answer": "câu đúng, bọc cụm đã sửa trong **...**",
       "errors": [{"wrote": "cụm anh viết", "fix": "cụm sửa", "why": "vì sao, ngắn, nêu bài mấy nếu có", "kind": "ngữ pháp"}],
-      "grammar": {"lesson": 2, "pattern": "mẫu câu, vd N1 は N2 です", "meaning": "nghĩa", "notes": ["giải thích từng trợ từ / cụm quan trọng, mỗi ý một dòng"]}
+      "grammar": {"lesson": 2, "pattern": "mẫu câu, chỗ trống ghi N/V/A, vd N1 は N2 です", "meaning": "nghĩa", "notes": ["giải thích từng trợ từ / cụm quan trọng, mỗi ý một dòng"]}
     }
   ],
-  "summary": ["2–3 dòng tổng kết: số câu đúng, lỗi ngữ pháp lặp lại, bài cần ôn"],
-  "next": [{"vi": "3 câu dịch mới đánh đúng vào các lỗi đó, tiếng Việt", "hints": ["từ gợi ý bằng kana nếu cần"]}]
+  "summary": ["2–3 dòng tổng kết: số câu đúng, lỗi lặp lại, bài cần ôn"],
+  "next": [
+    {"vi": "MỘT câu tiếng Việt mới đánh vào lỗi anh vừa mắc", "hints": ["1–2 từ khó, kana, dạng từ điển/ます; KHÔNG ghi cả cụm đáp án"]},
+    {"vi": "câu thứ hai", "hints": []},
+    {"vi": "câu thứ ba", "hints": []}
+  ]
 }
+"next" có ĐÚNG 3 phần tử, mỗi phần tử một câu.
 Trong "notes", "why", "meaning", "summary" có thể bọc chữ Nhật quan trọng trong **...** để in đậm.`
 }
 
@@ -145,7 +167,7 @@ export function parseCorrection(content: string, expected: number): CorrectResul
   return { items, summary: strList(obj.summary, 4, 400), next }
 }
 
-async function call(apiKey: string, model: string, prompt: string): Promise<Response> {
+async function call(apiKey: string, model: string, prompt: string, effort: string, timeoutMs: number): Promise<Response> {
   return fetch(GROQ_CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -155,10 +177,10 @@ async function call(apiKey: string, model: string, prompt: string): Promise<Resp
       temperature: 0.2,
       max_tokens: 8000,
       response_format: { type: 'json_object' },
-      // Chữa bài cần đúng hơn cần nhanh: suy luận vừa.
-      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'medium' } : {}),
+      // Chữa bài cần đúng hơn cần nhanh. Mức "medium" bỏ sót lỗi も/あの.
+      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: effort } : {}),
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   })
 }
 
@@ -170,11 +192,15 @@ export async function correctTranslations(items: CorrectInput[], lessons: number
   const fallback = process.env.GROQ_TRANSLATE_MODEL_FALLBACK ?? 'openai/gpt-oss-20b'
   const prompt = buildPrompt(items, lessons)
 
+  const started = Date.now()
   let lastError: TranslateError | null = null
-  for (const model of [primary, fallback]) {
+  const plan: Array<[string, string]> = [[primary, 'high'], [fallback, 'medium']]
+  for (const [model, effort] of plan) {
+    const left = BUDGET_MS - (Date.now() - started)
+    if (left < 15_000) break // không đủ thời gian cho lượt dự phòng
     let res: Response
     try {
-      res = await call(apiKey, model, prompt)
+      res = await call(apiKey, model, prompt, effort, left)
     } catch (err) {
       console.error('[correct] Groq request failed:', model, err instanceof Error ? err.name : 'unknown')
       lastError = new TranslateError(504, 'AI chữa quá lâu, thử lại.')
@@ -189,7 +215,9 @@ export async function correctTranslations(items: CorrectInput[], lessons: number
     }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
     try {
-      return parseCorrection(data.choices?.[0]?.message?.content ?? '', items.length)
+      const out = parseCorrection(data.choices?.[0]?.message?.content ?? '', items.length)
+      console.log('[correct] ok', model, effort, `${Date.now() - started}ms`)
+      return out
     } catch (err) {
       lastError = err instanceof TranslateError ? err : new TranslateError(502, 'Không chữa được, thử lại.')
       console.error('[correct] parse failed:', model)
