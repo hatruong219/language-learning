@@ -250,4 +250,45 @@ void main() {
     expect(s.dailyShuffle, isFalse);
     expect(find.text('BÀI 1'), findsOneWidget);
   });
+
+  testWidgets(
+    'Từ chưa nhớ lấy theo lúc học: gỡ hôm trước thì hôm sau không còn',
+    (tester) async {
+      final s = SettingsStore.inMemory()..dailyWrite = false;
+      final p = ProgressStore.inMemory();
+      final a = vocab.byLessons({5}).first;
+      final b = vocab.byLessons({6}).first;
+      p.starAll([a.id, b.id]);
+      s.setDailyPlans({
+        '2026-12-29': const DayPlan(starred: true),
+        '2026-12-30': const DayPlan(starred: true),
+      }, today: '2026-12-29');
+
+      await tester.pumpWidget(wrap(DailyStudyScreen(now: () => today), s, p));
+      await tester.pumpAndSettle();
+      expect(find.text(a.meaning), findsOneWidget);
+      expect(find.text(b.meaning), findsOneWidget);
+
+      // Hôm nay gỡ từ a khỏi chưa nhớ (nút ☆ dưới đáp án).
+      await tester.enterText(find.byType(TextField).first, a.reading);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đã vào chưa nhớ'));
+      await tester.pumpAndSettle();
+      expect(p.isStarred(a.id), isFalse);
+
+      // Hôm sau mở app: a không còn, b vẫn còn.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        wrap(
+          DailyStudyScreen(now: () => today.add(const Duration(days: 1))),
+          s,
+          p,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(a.meaning), findsNothing);
+      expect(find.text(b.meaning), findsOneWidget);
+    },
+  );
 }

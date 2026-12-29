@@ -63,8 +63,8 @@ class DailyPlanScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Từ chưa nhớ = các từ trong "Cần học lại". Làm sai ở tab Học ngay '
-              'thì từ đó tự vào danh sách này.',
+              'Từ chưa nhớ lấy danh sách "Cần học lại" ngay lúc học ngày đó: từ đã gỡ '
+              'ở ngày trước thì không còn. Thêm/gỡ bằng nút ☆ dưới đáp án.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: c.inkFaint, height: 1.4),
             ),
