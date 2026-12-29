@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'daily_plan.dart';
 import 'kv_store.dart';
 import 'kv_store_factory.dart';
 
@@ -149,9 +150,8 @@ class SettingsStore extends ChangeNotifier {
 
   /// Ngày (dayKey) đã ôn xong gần nhất.
   String? get reviewDoneDay => _get<String?>('reviewDoneDay', null);
-  set reviewDoneDay(String? v) => v == null
-      ? _remove('reviewDoneDay')
-      : _set('reviewDoneDay', v);
+  set reviewDoneDay(String? v) =>
+      v == null ? _remove('reviewDoneDay') : _set('reviewDoneDay', v);
 
   /// Thẻ đã lật trong ngày [day] — để mở lại giữa chừng thì làm tiếp, không
   /// lật lại từ đầu. Sang ngày khác thì coi như trống.
@@ -165,6 +165,67 @@ class SettingsStore extends ChangeNotifier {
     final seen = {...reviewSeenOn(day), wordId};
     _raw['reviewSeenDay'] = day;
     _set('reviewSeen', seen.toList());
+  }
+
+  // ── Từ vựng mỗi ngày ────────────────────────────────────────
+  /// Lịch tuần: dayKey → nội dung ngày đó. Ngày không có thì coi như trống.
+  Map<String, DayPlan> get dailyPlans {
+    final raw = _raw['dailyPlan'];
+    if (raw is! Map) return const {};
+    return {
+      for (final e in raw.entries)
+        if (e.key is String && e.value is List)
+          e.key as String: DayPlan.decode(
+            (e.value as List).whereType<String>().toList(),
+          ),
+    };
+  }
+
+  DayPlan dailyPlanOn(String day) => dailyPlans[day] ?? const DayPlan();
+
+  /// Ghi kế hoạch cho nhiều ngày cùng lúc. Ngày cũ hơn [today] 30 ngày bị dọn
+  /// đi để chuỗi cài đặt không phình mãi.
+  void setDailyPlans(Map<String, DayPlan> changes, {required String today}) {
+    final cutoff = DateTime.parse(today).subtract(const Duration(days: 30));
+    final next = <String, List<String>>{};
+    for (final e in {...dailyPlans, ...changes}.entries) {
+      final d = DateTime.tryParse(e.key);
+      if (d == null || d.isBefore(cutoff) || e.value.isEmpty) continue;
+      next[e.key] = e.value.encode();
+    }
+    _set('dailyPlan', next);
+  }
+
+  /// Chế độ của tab Học ngay: true = viết tay, false = gõ. Mặc định viết.
+  bool get dailyWrite => _get('dailyWrite', true);
+  set dailyWrite(bool v) => _set('dailyWrite', v);
+
+  /// Kết quả trong ngày [day]: wordId → đúng/sai. Sang ngày khác là trống.
+  Map<String, bool> dailyResultsOn(String day) {
+    if (_raw['dailyResultsDay'] != day) return const {};
+    final raw = _raw['dailyResults'];
+    if (raw is! Map) return const {};
+    return {
+      for (final e in raw.entries)
+        if (e.key is String && e.value is bool)
+          e.key as String: e.value as bool,
+    };
+  }
+
+  void setDailyResult(String day, String wordId, bool? correct) {
+    final next = {...dailyResultsOn(day)};
+    if (correct == null) {
+      next.remove(wordId);
+    } else {
+      next[wordId] = correct;
+    }
+    _raw['dailyResultsDay'] = day;
+    _set('dailyResults', next);
+  }
+
+  void clearDailyResults(String day) {
+    _raw['dailyResultsDay'] = day;
+    _set('dailyResults', <String, bool>{});
   }
 
   void _remove(String key) {

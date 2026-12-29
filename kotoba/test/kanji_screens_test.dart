@@ -59,7 +59,7 @@ void main() {
         ),
       );
 
-  testWidgets('Kanji đứng thứ ba, Ngữ pháp thứ tư, Cài đặt cuối', (
+  testWidgets('Từ vựng thứ ba, Kanji thứ tư, Ngữ pháp thứ năm, Cài đặt cuối', (
     tester,
   ) async {
     await tester.pumpWidget(wrap(const RootTabs()));
@@ -70,14 +70,16 @@ void main() {
     expect(bar.items.map((i) => i.label), [
       'Trang chủ',
       'Luyện tập',
+      'Từ vựng',
       'Kanji',
       'Ngữ pháp',
       'Cài đặt',
     ]);
-    expect(RootTabs.tabKanji, 2);
-    expect(RootTabs.tabGrammar, 3);
+    expect(RootTabs.tabDaily, 2);
+    expect(RootTabs.tabKanji, 3);
+    expect(RootTabs.tabGrammar, 4);
     // Cài đặt LUÔN cuối. Chèn tab mới thì chèn trước nó, không đẩy nó lên.
-    expect(RootTabs.tabSettings, 4);
+    expect(RootTabs.tabSettings, 5);
   });
 
   testWidgets('tab Kanji còn đúng hai mục con', (tester) async {
