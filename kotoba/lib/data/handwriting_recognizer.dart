@@ -109,9 +109,9 @@ const autoPassPercent = 80;
 
 /// Độ khớp giữa chữ máy đọc và đáp án, 0–100, kèm ứng viên được dùng.
 ///
-/// Dịch vụ không trả điểm tin cậy, nên điểm = trọng số theo hạng khi khớp đủ
-/// từng chữ; thiếu/sai chữ thì (độ giống chữ)² × trọng số, tối đa 79%, lấy cao nhất trong 5 ứng viên đầu và
-/// mọi dạng đáp án (kana, chữ gốc, kanji).
+/// Dịch vụ không trả điểm tin cậy, nên điểm = trọng số theo hạng của ứng viên
+/// khớp đủ và đúng từng chữ (xét 5 ứng viên đầu, mọi dạng đáp án: kana, chữ
+/// gốc, kanji). Thiếu/sai dù một chữ là 0%.
 ({int percent, String? read}) scoreCandidates(
   Word word,
   List<String> candidates,
@@ -127,16 +127,9 @@ const autoPassPercent = 80;
     final t = normalize(top[i]);
     if (t.isEmpty) continue;
     for (final a in answers) {
-      final sim =
-          1 - _editDistance(t, a) / (t.length > a.length ? t.length : a.length);
-      // Thiếu/sai dù một chữ thì không bao giờ tới mức tự tính nhớ rồi:
-      // phạt bình phương và chặn dưới [autoPassPercent].
-      final v = sim >= 1
-          ? _rankWeight[i]
-          : (sim * sim * _rankWeight[i]).clamp(
-              0.0,
-              (autoPassPercent - 1) / 100,
-            );
+      // Viết xấu thì được (máy đoán ra ở hạng sau), nhưng thiếu/sai dù
+      // một chữ là 0%.
+      final v = t == a ? _rankWeight[i] : 0.0;
       if (v > best) {
         best = v;
         read = top[i];
@@ -144,22 +137,4 @@ const autoPassPercent = 80;
     }
   }
   return (percent: (best * 100).round(), read: read ?? top.firstOrNull);
-}
-
-int _editDistance(String a, String b) {
-  final x = a.runes.toList(), y = b.runes.toList();
-  var prev = List<int>.generate(y.length + 1, (j) => j);
-  for (var i = 1; i <= x.length; i++) {
-    final cur = List<int>.filled(y.length + 1, 0)..[0] = i;
-    for (var j = 1; j <= y.length; j++) {
-      final cost = x[i - 1] == y[j - 1] ? 0 : 1;
-      cur[j] = [
-        prev[j] + 1,
-        cur[j - 1] + 1,
-        prev[j - 1] + cost,
-      ].reduce((m, n) => m < n ? m : n);
-    }
-    prev = cur;
-  }
-  return prev[y.length];
 }

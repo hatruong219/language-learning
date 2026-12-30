@@ -342,8 +342,8 @@ void main() {
     expect(scoreCandidates(w, ['がくせい']).percent, 100);
     expect(scoreCandidates(w, ['学生']).percent, 100);
     expect(scoreCandidates(w, ['かくせい', 'がくせい']).percent, 90);
-    expect(scoreCandidates(w, ['がくせ']).percent, 56); // (3/4)²
-    // Ảnh chụp thật: ぎんこいん thiếu う → 5/6 giống nhưng KHÔNG được xanh.
+    expect(scoreCandidates(w, ['がくせ']).percent, 0); // thiếu chữ
+    // Ảnh chụp thật: ぎんこいん thiếu う → thiếu một chữ là 0%.
     const ginkou = Word(
       id: '1:g',
       lesson: 1,
@@ -354,7 +354,7 @@ void main() {
       posVi: 'danh từ',
       kanji: '銀行員',
     );
-    expect(scoreCandidates(ginkou, ['ぎんこいん']).percent, 69);
+    expect(scoreCandidates(ginkou, ['ぎんこいん']).percent, 0);
     const long = Word(
       id: '1:l',
       lesson: 1,
@@ -364,10 +364,7 @@ void main() {
       meaning: '',
       posVi: '',
     );
-    expect(
-      scoreCandidates(long, ['いちにちじゅはたらく']).percent,
-      lessThan(autoPassPercent),
-    );
+    expect(scoreCandidates(long, ['いちにちじゅはたらく']).percent, 0);
     expect(scoreCandidates(w, ['a', 'b', 'c', 'd', 'e', 'がくせい']).percent, 0);
     expect(scoreCandidates(w, []).percent, 0);
     expect(parseCandidates('["SUCCESS",[["id",["一","ー"],[],{}]]]'), ['一', 'ー']);
