@@ -296,7 +296,7 @@ class _HandwritingSheetState extends State<_HandwritingSheet> {
 
 /// Khung vẽ bằng ngón tay / chuột / bút. Sửa thẳng [strokes] rồi gọi [onChanged].
 ///
-/// Chữ dài không đủ chỗ: nút "Thêm chỗ" kéo giấy sang trái và nối thêm khoảng
+/// Chữ dài không đủ chỗ: nút "Next" kéo giấy sang trái và nối thêm khoảng
 /// trống bên phải, nút mũi tên trái xem lại phần đã viết. Kéo tay trên khung
 /// luôn là vẽ, nên dời giấy bằng nút chứ không bằng vuốt.
 class DrawingPad extends StatefulWidget {
@@ -430,7 +430,7 @@ class _DrawingPadState extends State<DrawingPad> {
                     ),
                     onPressed: () => _shift(view.width, 1),
                     icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                    label: const Text('Thêm chỗ'),
+                    label: const Text('Next'),
                   ),
                 ),
               ],

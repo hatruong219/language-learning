@@ -272,7 +272,7 @@ void main() {
     expect(s.dailyResultsOn('2026-12-29')[first.id], isTrue);
   });
 
-  testWidgets('Khung viết: Thêm chỗ kéo giấy, nét mới nằm bên phải', (
+  testWidgets('Khung viết: Next kéo giấy, nét mới nằm bên phải', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1125, 2001);
@@ -304,7 +304,7 @@ void main() {
     expect(strokesExtent(strokes), lessThan(padAspect));
     expect(find.byTooltip('Xem phần trước'), findsNothing);
     for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('Thêm chỗ'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
     }
     expect(find.byTooltip('Xem phần trước'), findsOneWidget);
