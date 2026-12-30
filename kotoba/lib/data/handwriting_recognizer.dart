@@ -109,8 +109,8 @@ const autoPassPercent = 80;
 
 /// Độ khớp giữa chữ máy đọc và đáp án, 0–100, kèm ứng viên được dùng.
 ///
-/// Dịch vụ không trả điểm tin cậy, nên điểm = độ giống chữ (1 − khoảng cách
-/// sửa / độ dài) × trọng số theo hạng, lấy cao nhất trong 5 ứng viên đầu và
+/// Dịch vụ không trả điểm tin cậy, nên điểm = trọng số theo hạng khi khớp đủ
+/// từng chữ; thiếu/sai chữ thì (độ giống chữ)² × trọng số, tối đa 79%, lấy cao nhất trong 5 ứng viên đầu và
 /// mọi dạng đáp án (kana, chữ gốc, kanji).
 ({int percent, String? read}) scoreCandidates(
   Word word,
@@ -129,7 +129,14 @@ const autoPassPercent = 80;
     for (final a in answers) {
       final sim =
           1 - _editDistance(t, a) / (t.length > a.length ? t.length : a.length);
-      final v = sim * _rankWeight[i];
+      // Thiếu/sai dù một chữ thì không bao giờ tới mức tự tính nhớ rồi:
+      // phạt bình phương và chặn dưới [autoPassPercent].
+      final v = sim >= 1
+          ? _rankWeight[i]
+          : (sim * sim * _rankWeight[i]).clamp(
+              0.0,
+              (autoPassPercent - 1) / 100,
+            );
       if (v > best) {
         best = v;
         read = top[i];
