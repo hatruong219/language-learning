@@ -272,6 +272,62 @@ void main() {
     expect(s.dailyResultsOn('2026-12-29')[first.id], isTrue);
   });
 
+  testWidgets('Khung viết: Thêm chỗ kéo giấy, nét mới nằm bên phải', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1125, 2001);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    final strokes = <List<Offset>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              height: 200,
+              child: StatefulBuilder(
+                builder: (context, set) =>
+                    DrawingPad(strokes: strokes, onChanged: () => set(() {})),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final pad = tester.getRect(find.byType(DrawingPad));
+    await tester.dragFrom(
+      pad.center - const Offset(0, 40),
+      const Offset(40, 0),
+    );
+    expect(strokesExtent(strokes), lessThan(padAspect));
+    expect(find.byTooltip('Xem phần trước'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Thêm chỗ'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byTooltip('Xem phần trước'), findsOneWidget);
+    await tester.dragFrom(
+      pad.center - const Offset(0, 40),
+      const Offset(40, 0),
+    );
+    // Đã dời 3 × 60% khung: nét mới nằm xa hơn bề rộng khung ban đầu.
+    expect(strokesExtent(strokes), greaterThan(padAspect * 2));
+    await tester.tap(find.byTooltip('Xem phần trước'));
+    await tester.pumpAndSettle();
+    // Ô thu nhỏ vẽ chữ dài không lỗi.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomPaint(
+          size: const Size(120, 40),
+          painter: StrokesPainter(strokes, ink: Colors.black, width: 2),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('scoreCandidates: % theo độ giống chữ và hạng', () {
     const w = Word(
       id: '1:x',

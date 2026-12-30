@@ -25,18 +25,21 @@ class HandwritingRecognizer {
   /// Trả về các ứng viên, tốt nhất trước. Lỗi mạng/dịch vụ → ném
   /// [RecognizeException] để màn viết lùi về tự chấm.
   ///
-  /// [strokes] chuẩn hoá 0..1 theo khung tỉ lệ [aspect] (rộng / cao).
-  Future<List<String>> recognize(
-    List<List<Offset>> strokes, {
-    double aspect = 1.6,
-  }) async {
+  /// [strokes] tính theo đơn vị chiều cao khung (y 0..1, x 0..rộng/cao).
+  Future<List<String>> recognize(List<List<Offset>> strokes) async {
     const h = 500.0;
-    final w = h * aspect;
+    var maxX = 1.6;
+    for (final s in strokes) {
+      for (final p in s) {
+        if (p.dx > maxX) maxX = p.dx;
+      }
+    }
+    final w = h * (maxX + 0.05);
     final ink = [
       for (final s in strokes)
         if (s.isNotEmpty)
           [
-            [for (final p in s) (p.dx * w).round()],
+            [for (final p in s) (p.dx * h).round()],
             [for (final p in s) (p.dy * h).round()],
           ],
     ];

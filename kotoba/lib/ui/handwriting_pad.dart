@@ -4,9 +4,24 @@ import '../data/handwriting_recognizer.dart';
 import '../data/vocabulary.dart';
 import '../theme.dart';
 
-/// Nét viết tay: mỗi nét là một dãy điểm, toạ độ chuẩn hoá 0..1 theo khung để
-/// vẽ lại được ở ô thu nhỏ trong danh sách.
+/// Nét viết tay: mỗi nét là một dãy điểm, toạ độ tính theo ĐƠN VỊ CHIỀU CAO
+/// khung (y 0..1, x 0..rộng/cao) để khung kéo dài sang phải được mà nét cũ
+/// không méo; ô thu nhỏ trong danh sách co cả chữ cho vừa.
 typedef Strokes = List<List<Offset>>;
+
+/// Tỉ lệ rộng/cao của khung viết lúc chưa kéo thêm.
+const padAspect = 1.6;
+
+/// Nét xa nhất về bên phải, theo đơn vị chiều cao.
+double strokesExtent(Strokes strokes) {
+  var m = 0.0;
+  for (final s in strokes) {
+    for (final p in s) {
+      if (p.dx > m) m = p.dx;
+    }
+  }
+  return m;
+}
 
 /// Dừng ở dòng xanh bao lâu trước khi tự đóng.
 const autoPassDelay = Duration(milliseconds: 900);
@@ -280,22 +295,78 @@ class _HandwritingSheetState extends State<_HandwritingSheet> {
 }
 
 /// Khung vẽ bằng ngón tay / chuột / bút. Sửa thẳng [strokes] rồi gọi [onChanged].
-class DrawingPad extends StatelessWidget {
+///
+/// Chữ dài không đủ chỗ: nút "Thêm chỗ" kéo giấy sang trái và nối thêm khoảng
+/// trống bên phải, nút mũi tên trái xem lại phần đã viết. Kéo tay trên khung
+/// luôn là vẽ, nên dời giấy bằng nút chứ không bằng vuốt.
+class DrawingPad extends StatefulWidget {
   const DrawingPad({super.key, required this.strokes, required this.onChanged});
 
   final Strokes strokes;
   final VoidCallback onChanged;
 
   @override
+  State<DrawingPad> createState() => _DrawingPadState();
+}
+
+class _DrawingPadState extends State<DrawingPad> {
+  final _scroll = ScrollController();
+
+  /// Bề rộng giấy, tính theo số khung nhìn (1 = vừa khung).
+  late double _pages = _pagesFor(widget.strokes);
+
+  /// Mỗi lần bấm dời 60% khung, chữ cuối vẫn còn thấy ở mép trái.
+  static const _step = 0.6;
+
+  static double _pagesFor(Strokes s) {
+    final used = strokesExtent(s) / padAspect;
+    return used <= 0.75 ? 1 : (used + 0.4);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _shift(double viewW, int dir) {
+    final target = (_scroll.offset + dir * _step * viewW).clamp(
+      0.0,
+      double.infinity,
+    );
+    if (target + viewW > _pages * viewW) {
+      setState(() => _pages = (target + viewW) / viewW);
+    } else {
+      setState(() {});
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll
+          .animateTo(
+            target.clamp(0.0, _scroll.position.maxScrollExtent),
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          )
+          .then((_) {
+            if (mounted) setState(() {});
+          });
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final strokes = widget.strokes;
     return LayoutBuilder(
       builder: (context, box) {
-        final size = box.biggest;
+        final view = box.biggest;
+        final canvasW = view.width * _pages;
+        final maxX = canvasW / view.height;
         Offset norm(Offset p) => Offset(
-          (p.dx / size.width).clamp(0.0, 1.0),
-          (p.dy / size.height).clamp(0.0, 1.0),
+          (p.dx / view.height).clamp(0.0, maxX),
+          (p.dy / view.height).clamp(0.0, 1.0),
         );
+        final atStart = !_scroll.hasClients || _scroll.offset <= 1;
         return ClipRRect(
           borderRadius: BorderRadius.circular(Radii.control),
           child: DecoratedBox(
@@ -304,28 +375,65 @@ class DrawingPad extends StatelessWidget {
               border: Border.all(color: c.edge),
               borderRadius: BorderRadius.circular(Radii.control),
             ),
-            // Listener chứ không GestureDetector: chạm là có nét ngay, không
-            // đợi bộ nhận cử chỉ phân xử kéo hay chạm.
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (e) {
-                strokes.add([norm(e.localPosition)]);
-                onChanged();
-              },
-              onPointerMove: (e) {
-                if (strokes.isEmpty) return;
-                strokes.last.add(norm(e.localPosition));
-                onChanged();
-              },
-              child: CustomPaint(
-                size: size,
-                painter: StrokesPainter(
-                  strokes,
-                  ink: c.ink,
-                  guide: c.line,
-                  width: 5,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    // Listener chứ không GestureDetector: chạm là có nét ngay,
+                    // không đợi bộ nhận cử chỉ phân xử kéo hay chạm.
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (e) {
+                        strokes.add([norm(e.localPosition)]);
+                        widget.onChanged();
+                      },
+                      onPointerMove: (e) {
+                        if (strokes.isEmpty) return;
+                        strokes.last.add(norm(e.localPosition));
+                        widget.onChanged();
+                      },
+                      child: CustomPaint(
+                        size: Size(canvasW, view.height),
+                        painter: StrokesPainter(
+                          strokes,
+                          ink: c.ink,
+                          guide: c.line,
+                          width: 5,
+                          extent: maxX,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (!atStart)
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Xem phần trước',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _shift(view.width, -1),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                  ),
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: () => _shift(view.width, 1),
+                    icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                    label: const Text('Thêm chỗ'),
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -334,11 +442,19 @@ class DrawingPad extends StatelessWidget {
   }
 }
 
-/// Vẽ nét (toạ độ chuẩn hoá) lên khung bất kỳ cỡ nào. [guide] khác null thì
-/// kẻ thêm đường giữa mờ như vở tập viết.
+/// Vẽ nét lên khung bất kỳ cỡ nào. [extent] = bề rộng cần hiện (đơn vị chiều
+/// cao); bỏ trống thì tự co cả chữ cho vừa ô (ô thu nhỏ trong danh sách).
+/// [guide] khác null thì kẻ thêm đường giữa mờ như vở tập viết.
 class StrokesPainter extends CustomPainter {
-  StrokesPainter(this.strokes, {required this.ink, this.guide, this.width = 5})
-    : _version = strokes.fold(0, (n, s) => n + s.length);
+  StrokesPainter(
+    this.strokes, {
+    required this.ink,
+    this.guide,
+    this.width = 5,
+    this.extent,
+  }) : _version = strokes.fold(0, (n, s) => n + s.length);
+
+  final double? extent;
 
   final Strokes strokes;
   final Color ink;
@@ -367,11 +483,12 @@ class StrokesPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
+    // Một hệ số cho cả hai trục để chữ không méo.
+    final ext = extent ?? strokesExtent(strokes).clamp(padAspect, 1e9);
+    final k = size.height < size.width / ext ? size.height : size.width / ext;
     for (final s in strokes) {
       if (s.isEmpty) continue;
-      final pts = [
-        for (final o in s) Offset(o.dx * size.width, o.dy * size.height),
-      ];
+      final pts = [for (final o in s) o * k];
       if (pts.length == 1) {
         canvas.drawCircle(pts.first, width / 2, p..style = PaintingStyle.fill);
         p.style = PaintingStyle.stroke;
@@ -388,6 +505,7 @@ class StrokesPainter extends CustomPainter {
   @override
   bool shouldRepaint(StrokesPainter old) =>
       old._version != _version ||
+      old.extent != extent ||
       old.strokes.length != strokes.length ||
       old.ink != ink;
 }
