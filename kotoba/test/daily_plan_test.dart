@@ -3,8 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mnn_flashcard/app_scope.dart';
 import 'package:mnn_flashcard/data/daily_plan.dart';
+import 'package:mnn_flashcard/data/handwriting_recognizer.dart';
 import 'package:mnn_flashcard/data/kanji.dart';
 import 'package:mnn_flashcard/data/kanji_index.dart';
 import 'package:mnn_flashcard/data/progress_store.dart';
@@ -167,32 +170,130 @@ void main() {
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
   });
 
-  testWidgets('Học ngay · Viết: vẽ, xem đáp án, tự chấm', (tester) async {
+  // Máy chấm giả: trả [reply] (null = lỗi mạng).
+  void fakeRecognizer(List<String>? reply) {
+    handwritingRecognizer = HandwritingRecognizer(
+      client: MockClient((req) async {
+        expect(req.url.host, 'inputtools.google.com');
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        final ink = (body['requests'] as List).first['ink'] as List;
+        expect(ink, isNotEmpty);
+        if (reply == null) throw Exception('offline');
+        return http.Response(
+          jsonEncode([
+            'SUCCESS',
+            [
+              ['x', reply, [], {}],
+            ],
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(() => handwritingRecognizer = HandwritingRecognizer());
+  }
+
+  Future<Word> openPadAndCheck(
+    WidgetTester tester,
+    SettingsStore s,
+    ProgressStore p,
+  ) async {
     tester.view.physicalSize = const Size(1125, 2001); // iPhone SE
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
-    final s = SettingsStore.inMemory();
-    final p = ProgressStore.inMemory();
     s.setDailyPlans({
       '2026-12-29': const DayPlan(lessons: {1}),
     }, today: '2026-12-29');
     await tester.pumpWidget(wrap(DailyStudyScreen(now: () => today), s, p));
     await tester.pumpAndSettle();
-    final first = vocab.byLessons({1}).first;
-
     await tester.tap(find.text('Chạm để viết').first);
     await tester.pumpAndSettle();
     final pad = tester.getCenter(find.byType(DrawingPad));
     await tester.dragFrom(pad, const Offset(60, 20));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Xem đáp án'));
+    await tester.tap(find.text('Chấm'));
     await tester.pumpAndSettle();
+    return vocab.byLessons({1}).first;
+  }
+
+  testWidgets('Học ngay · Viết: khớp ≥80% → tự tính nhớ rồi, về danh sách', (
+    tester,
+  ) async {
+    final s = SettingsStore.inMemory();
+    final p = ProgressStore.inMemory();
+    final first = vocab.byLessons({1}).first;
+    fakeRecognizer(['xx', first.reading]); // đúng chữ ở hạng 2 = 90%
+    await openPadAndCheck(tester, s, p);
+    expect(find.textContaining('Khớp 90%', findRichText: true), findsOneWidget);
+    expect(find.text('Nhớ rồi'), findsNothing);
+    await tester.pump(autoPassDelay);
+    await tester.pumpAndSettle();
+    expect(find.byType(DrawingPad), findsNothing);
+    expect(s.dailyResultsOn('2026-12-29')[first.id], isTrue);
+  });
+
+  testWidgets('Học ngay · Viết: khớp thấp → hiện %, tự bấm Chưa nhớ', (
+    tester,
+  ) async {
+    final s = SettingsStore.inMemory();
+    final p = ProgressStore.inMemory();
+    final first = vocab.byLessons({1}).first;
+    fakeRecognizer(['一', 'ー']);
+    await openPadAndCheck(tester, s, p);
+    expect(find.textContaining('Khớp 0%', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('máy đọc: 一', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(DrawingPad), findsOneWidget); // không tự đóng
+    await tester.ensureVisible(find.text('Chưa nhớ'));
+    await tester.tap(find.text('Chưa nhớ'));
+    await tester.pumpAndSettle();
+    expect(s.dailyResultsOn('2026-12-29')[first.id], isFalse);
+  });
+
+  testWidgets('Học ngay · Viết: mất mạng → tự chấm Nhớ rồi / Chưa nhớ', (
+    tester,
+  ) async {
+    final s = SettingsStore.inMemory();
+    final p = ProgressStore.inMemory();
+    final first = vocab.byLessons({1}).first;
+    fakeRecognizer(null);
+    await openPadAndCheck(tester, s, p);
+    expect(
+      find.textContaining('Tự so với đáp án', findRichText: true),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Nhớ rồi'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Nhớ rồi'));
     await tester.pumpAndSettle();
     expect(s.dailyResultsOn('2026-12-29')[first.id], isTrue);
-    expect(find.text('Chạm để viết'), findsWidgets);
+  });
+
+  test('scoreCandidates: % theo độ giống chữ và hạng', () {
+    const w = Word(
+      id: '1:x',
+      lesson: 1,
+      word: 'がくせい',
+      reading: 'がくせい',
+      romaji: 'gakusei',
+      meaning: 'học sinh',
+      posVi: 'danh từ',
+      kanji: '学生',
+    );
+    expect(scoreCandidates(w, ['がくせい']).percent, 100);
+    expect(scoreCandidates(w, ['学生']).percent, 100);
+    expect(scoreCandidates(w, ['かくせい', 'がくせい']).percent, 90);
+    expect(scoreCandidates(w, ['がくせ']).percent, 75);
+    expect(scoreCandidates(w, ['a', 'b', 'c', 'd', 'e', 'がくせい']).percent, 0);
+    expect(scoreCandidates(w, []).percent, 0);
+    expect(parseCandidates('["SUCCESS",[["id",["一","ー"],[],{}]]]'), ['一', 'ー']);
+    expect(
+      () => parseCandidates('["FAILED_TO_PARSE_REQUEST_BODY"]'),
+      throwsA(isA<RecognizeException>()),
+    );
   });
 
   for (final write in [true, false]) {
