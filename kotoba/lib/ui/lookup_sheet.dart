@@ -6,6 +6,7 @@ import '../data/kv_store_factory.dart';
 import '../data/translate_client.dart';
 import '../data/vocabulary.dart';
 import '../theme.dart';
+import 'word_row_parts.dart';
 
 TranslateClient? _client;
 
@@ -155,10 +156,13 @@ class _WordCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Đọc',
-            onPressed: () => onSpeak(w.reading.isEmpty ? w.word : w.reading),
-            icon: Icon(Icons.volume_up_rounded, color: c.ai),
+          RomajiTooltip(
+            romaji: w.romaji,
+            fallback: 'Đọc',
+            child: IconButton(
+              onPressed: () => onSpeak(w.reading.isEmpty ? w.word : w.reading),
+              icon: Icon(Icons.volume_up_rounded, color: c.ai),
+            ),
           ),
         ],
       ),

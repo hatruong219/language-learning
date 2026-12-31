@@ -206,6 +206,7 @@ class _WordRowState extends State<WordRow> {
             background: c.aiWash,
             onTap: widget.onSpeak!,
             tooltip: 'Nghe',
+            romaji: widget.word.romaji,
           ),
         ],
       ],

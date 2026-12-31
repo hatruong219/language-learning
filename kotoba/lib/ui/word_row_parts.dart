@@ -29,6 +29,39 @@ class MaskBar extends StatelessWidget {
   );
 }
 
+/// Ấn giữ nút loa → popup nhỏ phía trên hiện romaji (ナイフ → naifu); chạm
+/// nhẹ vẫn là đọc. Không có romaji thì popup chỉ ghi [fallback].
+class RomajiTooltip extends StatelessWidget {
+  const RomajiTooltip({
+    super.key,
+    required this.romaji,
+    required this.child,
+    this.fallback = 'Nghe',
+  });
+
+  final String romaji;
+  final String fallback;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = romaji.trim();
+    return Tooltip(
+      message: r.isEmpty ? fallback : r,
+      preferBelow: false,
+      triggerMode: TooltipTriggerMode.longPress,
+      showDuration: const Duration(seconds: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      textStyle: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+      child: child,
+    );
+  }
+}
+
 class RoundIconButton extends StatelessWidget {
   const RoundIconButton({
     super.key,
@@ -37,12 +70,16 @@ class RoundIconButton extends StatelessWidget {
     required this.background,
     required this.onTap,
     this.tooltip,
+    this.romaji,
   });
 
   final IconData icon;
   final Color color, background;
   final VoidCallback onTap;
   final String? tooltip;
+
+  /// Khác null → ấn giữ hiện romaji thay cho [tooltip].
+  final String? romaji;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +92,14 @@ class RoundIconButton extends StatelessWidget {
         child: Icon(icon, size: 16, color: color),
       ),
     );
+    final r = romaji;
+    if (r != null) {
+      return RomajiTooltip(
+        romaji: r,
+        fallback: tooltip ?? 'Nghe',
+        child: button,
+      );
+    }
     return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
