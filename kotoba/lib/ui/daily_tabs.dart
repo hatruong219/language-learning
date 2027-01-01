@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../app_scope.dart';
+import '../data/review_schedule.dart';
+import '../data/srs.dart';
 import '../theme.dart';
 import 'daily_plan_screen.dart';
 import 'daily_study_screen.dart';
 import 'exam_list.dart';
 import 'quiz_screen.dart';
+import 'review_flashcard_screen.dart';
 
 /// Tab Từ vựng: Học ngay · Lịch tuần · Luyện tập · Thi thử.
 ///
@@ -47,6 +51,7 @@ class DailyTabsState extends State<DailyTabs>
       appBar: AppBar(
         titleSpacing: 20,
         title: const Text('Từ vựng'),
+        actions: const [FlashcardButton(), SizedBox(width: 12)],
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
@@ -91,6 +96,57 @@ class DailyTabsState extends State<DailyTabs>
           ExamList(),
         ],
       ),
+    );
+  }
+}
+
+/// Nút mở flashcard hôm nay bất cứ lúc nào; huy hiệu = số thẻ còn lại.
+///
+/// Chỉ ĐỌC buổi đã lưu (không xếp buổi mới trong lúc dựng giao diện); chưa
+/// có buổi hôm nay thì không hiện số, bấm vào màn flashcard sẽ tự xếp.
+class FlashcardButton extends StatelessWidget {
+  const FlashcardButton({super.key, this.now});
+
+  final DateTime Function()? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final c = context.c;
+    return ListenableBuilder(
+      listenable: scope.settings,
+      builder: (context, _) {
+        final today = dayKey((now ?? DateTime.now)());
+        final s = SrsSession.fromJson(scope.settings.srsSession);
+        final left = s != null && s.day == today ? s.remaining : null;
+        final done = left == 0;
+        return Badge(
+          isLabelVisible: left != null && left > 0,
+          label: Text('$left'),
+          backgroundColor: c.shu,
+          child: FilledButton.tonalIcon(
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute<bool>(
+                fullscreenDialog: true,
+                builder: (_) => ReviewFlashcardScreen(now: now),
+              ),
+            ),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              // Nút của theme đòi rộng hết cỡ: trong hàng actions phải tự co.
+              minimumSize: const Size(0, 36),
+              backgroundColor: done ? c.matchaWash : c.aiWash,
+              foregroundColor: done ? c.matcha : c.ai,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            icon: Icon(
+              done ? Icons.check_circle_rounded : Icons.style_rounded,
+              size: 18,
+            ),
+            label: const Text('Flashcard'),
+          ),
+        );
+      },
     );
   }
 }

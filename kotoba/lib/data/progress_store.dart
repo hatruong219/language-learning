@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'kv_store.dart';
 import 'kv_store_factory.dart';
+import 'srs.dart';
 import 'word_progress.dart';
 
 export 'word_progress.dart';
@@ -163,12 +165,47 @@ class ProgressStore extends ChangeNotifier {
     }
     final need = p.recallNeed - 1;
     final done = need <= 0;
-    _put(
-      wordId,
-      p.copyWith(starred: !done, recallNeed: done ? 0 : need),
-    );
+    _put(wordId, p.copyWith(starred: !done, recallNeed: done ? 0 : need));
     _pushStar(wordId);
     return done;
+  }
+
+  /// Chấm một thẻ flashcard (lượt đầu trong buổi). Trả true nếu từ vừa được
+  /// gỡ khỏi "Cần học lại".
+  bool applySrs(
+    String wordId,
+    CardKind kind, {
+    required bool remembered,
+    required String today,
+    Random? rng,
+  }) {
+    final before = of(wordId);
+    final after = applyAnswer(
+      before,
+      kind,
+      remembered: remembered,
+      today: today,
+      rng: rng,
+    );
+    if (identical(before, after)) return false;
+    _put(wordId, after);
+    _pushStar(wordId);
+    return before.starred && !after.starred;
+  }
+
+  /// Ghi đè tiến độ nhiều từ một lượt (gieo mức nhớ lần đầu).
+  void putAll(Map<String, WordProgress> changes) {
+    if (changes.isEmpty) return;
+    for (final e in changes.entries) {
+      if (e.value.isEmpty) {
+        _entries.remove(e.key);
+      } else {
+        _entries[e.key] = e.value;
+      }
+    }
+    _scheduleFlush();
+    _pushAllStars();
+    notifyListeners();
   }
 
   void toggleStar(String wordId) => setStarred(wordId, !isStarred(wordId));
@@ -241,7 +278,9 @@ class ProgressStore extends ChangeNotifier {
     } on FormatException {
       throw const ImportException(notBackup);
     }
-    if (json is! Map || json['app'] != 'mnn_flashcard' || json['words'] is! Map) {
+    if (json is! Map ||
+        json['app'] != 'mnn_flashcard' ||
+        json['words'] is! Map) {
       throw const ImportException(notBackup);
     }
     final Map<String, WordProgress> parsed;

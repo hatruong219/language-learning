@@ -221,6 +221,35 @@ class SettingsStore extends ChangeNotifier {
   set translateWork(Map<String, dynamic>? v) =>
       v == null ? _remove('translateWork') : _set('translateWork', v);
 
+  /// Buổi flashcard hôm nay đang học dở (xem [SrsSession]).
+  Map<String, dynamic>? get srsSession {
+    final v = _raw['srsSession'];
+    return v is Map ? v.cast<String, dynamic>() : null;
+  }
+
+  set srsSession(Map<String, dynamic>? v) =>
+      v == null ? _remove('srsSession') : _set('srsSession', v);
+
+  /// Đã gieo mức nhớ lần đầu cho bài 1–6 chưa.
+  bool get srsSeeded => _get('srsSeeded', false);
+  set srsSeeded(bool v) => _set('srsSeeded', v);
+
+  /// Từ mới mỗi ngày trong buổi flashcard.
+  int get srsNewPerDay {
+    final v = _raw['srsNewPerDay'];
+    return v is num ? v.toInt().clamp(0, 50) : 15;
+  }
+
+  set srsNewPerDay(int v) => _set('srsNewPerDay', v.clamp(0, 50));
+
+  /// Tổng số từ mỗi buổi flashcard (ôn + học lại + mới).
+  int get srsDailyCards {
+    final v = _raw['srsDailyCards'];
+    return v is num ? v.toInt().clamp(10, 300) : 150;
+  }
+
+  set srsDailyCards(int v) => _set('srsDailyCards', v.clamp(10, 300));
+
   /// Số câu mỗi bài dịch.
   int get translateCount {
     final v = _raw['translateCount'];

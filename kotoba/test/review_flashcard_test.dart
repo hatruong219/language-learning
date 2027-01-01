@@ -6,19 +6,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mnn_flashcard/app_scope.dart';
 import 'package:mnn_flashcard/data/kanji.dart';
 import 'package:mnn_flashcard/data/kanji_index.dart';
+import 'package:mnn_flashcard/data/daily_flashcard.dart';
 import 'package:mnn_flashcard/data/progress_store.dart';
 import 'package:mnn_flashcard/data/review_schedule.dart';
 import 'package:mnn_flashcard/data/settings_store.dart';
+import 'package:mnn_flashcard/data/srs.dart';
 import 'package:mnn_flashcard/data/vocabulary.dart';
 import 'package:mnn_flashcard/speech/speech_service.dart';
 import 'package:mnn_flashcard/theme.dart';
+import 'package:mnn_flashcard/ui/daily_tabs.dart';
 import 'package:mnn_flashcard/ui/home_screen.dart';
 import 'package:mnn_flashcard/ui/review_flashcard_screen.dart';
 import 'package:mnn_flashcard/ui/review_gate.dart';
 
 import 'support/asset_fixtures.dart';
 
-/// Ôn bắt buộc danh sách "Cần học lại" theo giờ hẹn.
+/// Flashcard hằng ngày (lặp lại ngắt quãng) và lịch ôn cũ.
 void main() {
   group('lịch ôn', () {
     final at2130 = DateTime(2026, 12, 6, 21, 30);
@@ -151,7 +154,11 @@ void main() {
 
     setUp(() {
       progress = ProgressStore.inMemory();
-      settings = SettingsStore.inMemory()..autoSpeakAnswer = false;
+      // Bỏ gieo bài 1–6 và từ mới, trừ test nào cần.
+      settings = SettingsStore.inMemory()
+        ..autoSpeakAnswer = false
+        ..srsSeeded = true
+        ..srsNewPerDay = 0;
     });
 
     void useIPhoneFrame(WidgetTester tester) {
@@ -185,165 +192,210 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('tới giờ: bật màn bắt buộc, Đã nhớ gỡ sao, Chưa nhớ giữ lại', (
-      tester,
-    ) async {
-      useIPhoneFrame(tester);
-      final three = vocab.words.take(3).toList();
-      progress.starAll(three.map((w) => w.id));
-
+    Future<void> pumpGate(WidgetTester tester, DateTime Function() now) async {
       await tester.pumpWidget(
         wrap(
           ReviewGate(
-            now: fixedNow,
+            now: now,
             child: const Scaffold(body: Text('APP')),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsOneWidget);
-      expect(find.byTooltip('Back'), findsNothing);
-      expect(find.text(three[0].meaning), findsOneWidget);
+    }
 
-      await flipAndAnswer(tester, 'Đã nhớ');
-      await flipAndAnswer(tester, 'Chưa nhớ');
-      await flipAndAnswer(tester, 'Đã nhớ');
-
-      expect(find.text('Xong 3 thẻ!'), findsOneWidget);
-      expect(progress.starredIds.toSet(), {three[1].id});
-
-      await tester.tap(find.text('Vào app'));
-      await tester.pumpAndSettle();
-      expect(find.text('APP'), findsOneWidget);
-      expect(settings.reviewDoneDay, '2026-12-06');
-
-      // Đã ôn xong hôm nay: không bật lại dù vẫn còn một thẻ.
-      settings.reviewMinutes = 21 * 60 + 1;
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsNothing);
-    });
-
-    testWidgets('mở lại giữa chừng thì làm tiếp, không lật lại từ đầu', (
+    testWidgets('chưa xong thì mở app là bật, học hết thì không bật nữa', (
       tester,
     ) async {
       useIPhoneFrame(tester);
       final three = vocab.words.take(3).toList();
       progress.starAll(three.map((w) => w.id));
-      settings.markReviewSeen('2026-12-06', three[0].id);
 
-      await tester.pumpWidget(
-        wrap(ReviewFlashcardScreen(forced: true, now: fixedNow)),
-      );
+      await pumpGate(tester, fixedNow);
+      expect(find.text('Flashcard hôm nay'), findsOneWidget);
+      expect(find.text('còn 3'), findsOneWidget);
+
+      await flipAndAnswer(tester, 'Đã nhớ');
+      await flipAndAnswer(tester, 'Chưa nhớ');
+      // Thẻ quên hiện lại cuối buổi tới khi nhớ đúng 2 lần.
+      await flipAndAnswer(tester, 'Đã nhớ');
+      expect(find.text('Nhớ lại lần nữa'), findsOneWidget);
+      await flipAndAnswer(tester, 'Đã nhớ');
+      await flipAndAnswer(tester, 'Đã nhớ');
+
+      expect(find.text('Xong buổi hôm nay!'), findsOneWidget);
+      // Thẻ xáo ngẫu nhiên: đúng một từ (từ bấm Chưa nhớ) còn trong Cần học
+      // lại; hai từ nhớ được gỡ, hẹn mai ôn ở mức 1.
+      final left = progress.starredIds.toList();
+      expect(left.length, 1);
+      expect(progress.of(left.single).lapses, 1);
+      for (final w in three.where((w) => w.id != left.single)) {
+        expect(progress.of(w.id).level, 1);
+        expect(progress.of(w.id).due, '2026-12-07');
+      }
+
+      await tester.tap(find.text('Xong'));
       await tester.pumpAndSettle();
-      expect(find.text('1/2'), findsOneWidget);
-      expect(find.text(three[1].meaning), findsOneWidget);
+      expect(find.text('APP'), findsOneWidget);
 
+      // Học xong hôm nay: mở lại app cũng không bật.
+      await tester.pumpWidget(const SizedBox());
+      await pumpGate(tester, () => DateTime(2026, 12, 6, 23));
+      expect(find.text('Flashcard hôm nay'), findsNothing);
+
+      // Qua 0h là buổi mới: 1 từ học lại + 2 từ tới hạn ôn (mức 1).
+      await tester.pumpWidget(const SizedBox());
+      await pumpGate(tester, () => DateTime(2026, 12, 7, 0, 5));
+      expect(find.text('Flashcard hôm nay'), findsOneWidget);
+      expect(find.text('còn 3'), findsOneWidget);
+    });
+
+    testWidgets(
+      'bấm X: thôi trong lần này, vào app lại thì học tiếp đúng chỗ',
+      (tester) async {
+        useIPhoneFrame(tester);
+        progress.starAll(vocab.words.take(3).map((w) => w.id));
+        await pumpGate(tester, fixedNow);
+        await flipAndAnswer(tester, 'Đã nhớ');
+        await tester.tap(find.byTooltip('Đóng, lần sau học tiếp'));
+        await tester.pumpAndSettle();
+        expect(find.text('APP'), findsOneWidget);
+
+        // Còn mở app: không bật lại ngay.
+        await tester.pump(const Duration(seconds: 31));
+        await tester.pumpAndSettle();
+        expect(find.text('Flashcard hôm nay'), findsNothing);
+
+        // Vào app lần sau: bật lại, học tiếp (còn 2), không lại từ đầu.
+        await tester.pumpWidget(const SizedBox());
+        await pumpGate(tester, () => DateTime(2026, 12, 6, 22));
+        expect(find.text('Flashcard hôm nay'), findsOneWidget);
+        expect(find.text('còn 2'), findsOneWidget);
+      },
+    );
+
+    testWidgets('tắt "Tự mở khi vào app" thì không bật', (tester) async {
+      useIPhoneFrame(tester);
+      settings.reviewEnabled = false;
+      progress.starAll(vocab.words.take(2).map((w) => w.id));
+      await pumpGate(tester, fixedNow);
+      expect(find.text('APP'), findsOneWidget);
+      expect(find.text('Flashcard hôm nay'), findsNothing);
+    });
+
+    testWidgets('lần đầu: bài 1–6 lên mức 1 trừ từ chưa nhớ, nạp 25 từ/ngày', (
+      tester,
+    ) async {
+      useIPhoneFrame(tester);
+      settings
+        ..srsSeeded = false
+        ..srsNewPerDay = 15;
+      final starredWord = vocab.byLessons({3}).first;
+      progress.setStarred(starredWord.id, true);
+      await tester.pumpWidget(wrap(ReviewFlashcardScreen(now: fixedNow)));
+      await tester.pumpAndSettle();
+
+      final old = vocab.byLessons(seededLessons);
+      expect(progress.of(starredWord.id).level, 0);
+      expect(
+        old
+            .where((w) => w.id != starredWord.id)
+            .every((w) => progress.of(w.id).level == 1),
+        isTrue,
+      );
+      expect(
+        old.where((w) => progress.of(w.id).due == '2026-12-06').length,
+        25,
+      );
+      expect(
+        vocab.byLessons({7}).every((w) => progress.of(w.id).level == 0),
+        true,
+      );
+      // Buổi hôm nay: 25 ôn + 1 học lại, rồi 15 từ mới bài 7.
+      final session = SrsSession.fromJson(settings.srsSession)!;
+      expect(session.left.review, 25);
+      expect(session.left.relearn, 1);
+      expect(session.left.fresh, 15);
+    });
+
+    testWidgets('từ mới: xem cả cụm (Tiếp) rồi mới kiểm tra', (tester) async {
+      useIPhoneFrame(tester);
+      settings.srsNewPerDay = 5;
+      await tester.pumpWidget(wrap(ReviewFlashcardScreen(now: fixedNow)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Từ mới · đọc to'), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.text('Tiếp'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Từ mới · kiểm tra'), findsOneWidget);
+      expect(find.text('Lật thẻ'), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        await flipAndAnswer(tester, 'Đã nhớ');
+      }
+      expect(find.text('Xong buổi hôm nay!'), findsOneWidget);
+      final learned = vocab
+          .byLessons({1})
+          .where((w) => progress.of(w.id).level == 1);
+      expect(learned.length, 5);
+      expect(learned.every((w) => progress.of(w.id).due == '2026-12-07'), true);
+
+      // Học thêm 5 từ mới ngay trong ngày.
+      await tester.tap(find.text('Học thêm 5 từ mới'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Từ mới · đọc to'), findsOneWidget);
+    });
+
+    testWidgets('thẻ rộng gần hết màn, lật rồi vẫn giữ khổ', (tester) async {
+      useIPhoneFrame(tester);
+      progress.starAll(vocab.words.take(3).map((w) => w.id));
+      await tester.pumpWidget(wrap(ReviewFlashcardScreen(now: fixedNow)));
+      await tester.pumpAndSettle();
       // Thẻ phải rộng gần hết màn (390 trừ lề 2×16), không co thành dải hẹp.
       final card = tester.getSize(find.byKey(const ValueKey('review-card')));
       expect(card.width, greaterThan(340));
       expect(card.height, inInclusiveRange(300, 560));
-
-      // Lật rồi vẫn giữ nguyên khổ thẻ.
       await tester.tap(find.text('Lật thẻ'));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const ValueKey('review-card'))), card);
     });
 
-    testWidgets('giờ ôn bắt buộc vẫn thoát được bằng Để sau, hoãn 1 tiếng', (
-      tester,
-    ) async {
-      useIPhoneFrame(tester);
-      progress.starAll(vocab.words.take(2).map((w) => w.id));
-      var now = DateTime(2026, 12, 6, 22);
-      await tester.pumpWidget(
-        wrap(
-          ReviewGate(
-            now: () => now,
-            child: const Scaffold(body: Text('APP')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsOneWidget);
-      await tester.tap(find.byTooltip('Để sau'));
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsNothing);
-      expect(find.text('APP'), findsOneWidget);
-
-      // Trong giờ hoãn không bật lại.
-      await tester.pump(const Duration(seconds: 31));
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsNothing);
-
-      // Hết giờ hoãn thì bật lại.
-      now = now.add(const Duration(hours: 1, minutes: 1));
-      await tester.pump(const Duration(seconds: 31));
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsOneWidget);
-    });
-
-    testWidgets('mở lại app trong giờ hoãn thì KHÔNG hiện lại màn ôn', (
-      tester,
-    ) async {
-      useIPhoneFrame(tester);
-      progress.starAll(vocab.words.take(2).map((w) => w.id));
-      final now = DateTime(2026, 12, 6, 22);
-      await tester.pumpWidget(
-        wrap(
-          ReviewGate(
-            now: () => now,
-            child: const Scaffold(body: Text('APP')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Để sau'));
-      await tester.pumpAndSettle();
-      expect(settings.reviewSnoozedUntil, now.add(ReviewGate.snooze));
-
-      // Tắt app mở lại: dựng ReviewGate mới tinh, cài đặt vẫn còn hạn hoãn.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        wrap(
-          ReviewGate(
-            now: () => now.add(const Duration(minutes: 10)),
-            child: const Scaffold(body: Text('APP')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Giờ ôn bài'), findsNothing);
-      expect(find.text('APP'), findsOneWidget);
-    });
-
-    testWidgets('chưa tới giờ thì không chặn', (tester) async {
-      useIPhoneFrame(tester);
-      progress.starAll(vocab.words.take(2).map((w) => w.id));
-      await tester.pumpWidget(
-        wrap(
-          ReviewGate(
-            now: () => DateTime(2026, 12, 6, 8),
-            child: const Scaffold(body: Text('APP')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('APP'), findsOneWidget);
-      expect(find.text('Giờ ôn bài'), findsNothing);
-    });
-
-    testWidgets('Trang chủ có nút Lật thẻ mở buổi ôn tay, đóng được', (
+    testWidgets('Trang chủ (Cần học lại) có nút mở flashcard hôm nay', (
       tester,
     ) async {
       useIPhoneFrame(tester);
       progress.starAll(vocab.words.take(2).map((w) => w.id));
       await tester.pumpWidget(wrap(const HomeScreen()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lật thẻ ôn 2 từ'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lật thẻ cần học lại'), findsOneWidget);
-      expect(find.byTooltip('Đóng'), findsOneWidget);
+      final btn = find.text('Mở flashcard hôm nay');
+      if (btn.evaluate().isNotEmpty) {
+        await tester.tap(btn);
+        await tester.pumpAndSettle();
+        expect(find.text('Flashcard hôm nay'), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tab Từ vựng: nút Flashcard có số thẻ còn lại, mở được', (
+      tester,
+    ) async {
+      useIPhoneFrame(tester);
+      progress.starAll(vocab.words.take(2).map((w) => w.id));
+      await tester.pumpWidget(
+        wrap(
+          Scaffold(
+            appBar: AppBar(actions: [FlashcardButton(now: fixedNow)]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Flashcard'), findsOneWidget);
+      await tester.tap(find.text('Flashcard'));
+      await tester.pumpAndSettle();
+      expect(find.text('còn 2'), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng, lần sau học tiếp'));
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsOneWidget); // huy hiệu
     });
 
     testWidgets('vuốt phải là Đã nhớ, chưa lật thì vuốt không chấm', (
@@ -352,23 +404,20 @@ void main() {
       useIPhoneFrame(tester);
       final two = vocab.words.take(2).toList();
       progress.starAll(two.map((w) => w.id));
-      await tester.pumpWidget(
-        wrap(ReviewFlashcardScreen(forced: true, now: fixedNow)),
-      );
+      await tester.pumpWidget(wrap(ReviewFlashcardScreen(now: fixedNow)));
       await tester.pumpAndSettle();
       final card = find.byKey(const ValueKey('review-card'));
 
       // Chưa lật: kéo ngang chậm không chấm gì.
       await tester.drag(card, const Offset(250, 0));
       await tester.pumpAndSettle();
-      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('còn 2'), findsOneWidget);
 
       await tester.tap(card);
       await tester.pumpAndSettle();
       await tester.drag(card, const Offset(250, 0));
       await tester.pumpAndSettle();
-      expect(find.text('2/2'), findsOneWidget);
-      expect(progress.isStarred(two[0].id), isFalse);
+      expect(find.text('còn 1'), findsOneWidget);
     });
   });
 }

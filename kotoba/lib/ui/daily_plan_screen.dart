@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../data/daily_plan.dart';
 import '../data/review_schedule.dart';
+import '../data/srs.dart';
 import '../theme.dart';
 
 /// Tab "Lịch tuần": bảy ngày từ hôm nay, mỗi ngày một ô nội dung. Chạm ô để
@@ -19,7 +20,7 @@ class DailyPlanScreen extends StatelessWidget {
     final s = scope.settings;
     final c = context.c;
     return ListenableBuilder(
-      listenable: s,
+      listenable: Listenable.merge([s, scope.progress]),
       builder: (context, _) {
         final today = (now ?? DateTime.now)();
         final todayKey = dayKey(today);
@@ -68,9 +69,185 @@ class DailyPlanScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: c.inkFaint, height: 1.4),
             ),
+            const SizedBox(height: 20),
+            const LessonProgressList(),
           ],
         );
       },
+    );
+  }
+}
+
+/// Tiến độ theo bài (đã học / thuộc) và danh sách từ hay quên, tính từ mức
+/// nhớ của flashcard lặp lại ngắt quãng.
+class LessonProgressList extends StatelessWidget {
+  const LessonProgressList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final c = context.c;
+    final vocab = scope.vocabulary;
+    final of = scope.progress.of;
+    final rows = <Widget>[];
+    var shownUnstarted = false;
+    for (final l in vocab.lessons) {
+      final p = lessonProgress([
+        for (final w in vocab.byLessons({l.number})) w.id,
+      ], of);
+      // Hiện các bài đã học + đúng một bài kế tiếp chưa học.
+      if (p.learned == 0) {
+        if (shownUnstarted) continue;
+        shownUnstarted = true;
+      }
+      rows.add(_LessonRow(number: l.number, progress: p));
+    }
+    final hard = [
+      for (final w in vocab.words)
+        if (of(w.id).lapses >= frequentLapses) w,
+    ]..sort((a, b) => of(b.id).lapses.compareTo(of(a.id).lapses));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            'Tiến độ theo bài',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: c.ink,
+            ),
+          ),
+        ),
+        ...rows,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: Text(
+            'Đã học: đã vào flashcard ít nhất một lần. Thuộc: nhớ qua 4 lần '
+            'ôn (khoảng 3–4 tuần). Thuộc 90% số từ là thuộc bài.',
+            style: TextStyle(fontSize: 12.5, color: c.inkFaint, height: 1.4),
+          ),
+        ),
+        if (hard.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              'Từ hay quên (${hard.length})',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: c.ink,
+              ),
+            ),
+          ),
+          for (final w in hard)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: c.cardBox(radius: Radii.row),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      w.meaning,
+                      style: TextStyle(fontSize: 14.5, color: c.ink),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    w.reading,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: c.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'quên ${of(w.id).lapses}×',
+                    style: TextStyle(fontSize: 12.5, color: c.shu),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LessonRow extends StatelessWidget {
+  const _LessonRow({required this.number, required this.progress});
+
+  final int number;
+  final ({int learned, int known, int total}) progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final p = progress;
+    final mastered = lessonMastered(p);
+    final doneLearning = p.learned >= p.total;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: c.cardBox(radius: Radii.row),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Bài $number',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: c.ink,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (mastered)
+                Icon(Icons.verified_rounded, size: 18, color: c.matcha)
+              else if (doneLearning)
+                Icon(Icons.check_rounded, size: 18, color: c.ai),
+              const Spacer(),
+              Flexible(
+                flex: 4,
+                child: Text(
+                  p.learned == 0
+                      ? 'Bài kế tiếp'
+                      : 'đã học ${p.learned}/${p.total} · '
+                            'thuộc ${p.known}/${p.total}',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 13, color: c.inkSoft),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Stack(
+              children: [
+                LinearProgressIndicator(
+                  value: p.total == 0 ? 0 : p.learned / p.total,
+                  minHeight: 6,
+                  color: c.aiWash,
+                  backgroundColor: c.sunken,
+                ),
+                LinearProgressIndicator(
+                  value: p.total == 0 ? 0 : p.known / p.total,
+                  minHeight: 6,
+                  color: c.matcha,
+                  backgroundColor: Colors.transparent,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -233,7 +410,17 @@ class _DayPlanPickerState extends State<_DayPlanPicker> {
                     }
                   }),
                   title: Text(l.label),
-                  subtitle: Text('${l.count} từ'),
+                  subtitle: Text(() {
+                    final scope = AppScope.of(context);
+                    final p = lessonProgress([
+                      for (final w in scope.vocabulary.byLessons({l.number}))
+                        w.id,
+                    ], scope.progress.of);
+                    return p.learned == 0
+                        ? '${l.count} từ'
+                        : '${l.count} từ · đã học ${p.learned} · '
+                              'thuộc ${p.known}';
+                  }()),
                   activeColor: c.ai,
                   dense: true,
                 );

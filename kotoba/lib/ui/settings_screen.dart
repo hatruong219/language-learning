@@ -7,6 +7,7 @@ import '../app_scope.dart';
 import '../data/file_download.dart';
 import '../data/progress_store.dart';
 import '../data/review_schedule.dart';
+import '../data/srs.dart';
 import '../data/settings_store.dart';
 import '../data/study_stats.dart';
 import '../theme.dart';
@@ -87,25 +88,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _pickReviewTime() async {
-    final s = AppScope.of(context).settings;
-    final m = s.reviewMinutes;
-    final picked = await showTimePicker(
+  Future<void> _pickNumber({
+    required String title,
+    required List<int> options,
+    required int current,
+    required String unit,
+    required ValueChanged<int> onPick,
+  }) async {
+    final picked = await showDialog<int>(
       context: context,
-      initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
-      helpText: 'Giờ ôn mỗi ngày',
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
+      builder: (ctx) => SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final n in options)
+            RadioListTile<int>(
+              value: n,
+              groupValue: current,
+              title: Text('$n $unit'),
+              onChanged: (v) => Navigator.pop(ctx, v),
+            ),
+        ],
       ),
     );
-    if (picked != null) s.reviewMinutes = picked.hour * 60 + picked.minute;
+    if (picked != null) onPick(picked);
   }
 
-  static String _reviewStatus(SettingsStore s) =>
-      s.reviewDoneDay == dayKey(DateTime.now())
-      ? 'Hôm nay đã ôn xong'
-      : 'Mỗi thẻ lật một lượt; "Đã nhớ" thì gỡ khỏi danh sách';
+  static String _flashcardStatus(SettingsStore s) {
+    final session = SrsSession.fromJson(s.srsSession);
+    if (session == null || session.day != dayKey(DateTime.now())) {
+      return 'Chưa mở buổi hôm nay';
+    }
+    return session.done
+        ? 'Hôm nay đã học xong'
+        : 'Hôm nay còn ${session.remaining} thẻ';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,20 +156,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             SettingsGroup(
-              title: 'Ôn bắt buộc mỗi ngày',
+              title: 'Flashcard mỗi ngày',
               children: [
                 SettingsSwitch(
-                  label: 'Bắt lật thẻ cần học lại',
-                  sublabel: 'Tới giờ ôn, mở app là phải lật hết thẻ mới vào được',
+                  label: 'Tự mở khi vào app',
+                  sublabel: 'Chưa học xong buổi hôm nay thì mở app là bật lên',
                   value: s.reviewEnabled,
                   onChanged: (v) => s.reviewEnabled = v,
                 ),
                 SettingsRow(
-                  label: 'Giờ ôn',
-                  sublabel: _reviewStatus(s),
-                  value: formatMinutes(s.reviewMinutes),
-                  accent: s.reviewEnabled ? null : c.inkFaint,
-                  onTap: s.reviewEnabled ? _pickReviewTime : null,
+                  label: 'Tổng thẻ mỗi ngày',
+                  sublabel: '${_flashcardStatus(s)} · dư thì dời sang hôm sau',
+                  value: '${s.srsDailyCards} từ',
+                  onTap: () => _pickNumber(
+                    title: 'Tổng thẻ mỗi ngày',
+                    options: const [40, 60, 80, 100, 150, 200],
+                    current: s.srsDailyCards,
+                    unit: 'từ',
+                    onPick: (v) => s.srsDailyCards = v,
+                  ),
+                ),
+                SettingsRow(
+                  label: 'Từ mới mỗi ngày',
+                  sublabel: 'Chỉ học khi đã ôn hết từ tới hạn',
+                  value: '${s.srsNewPerDay} từ',
+                  onTap: () => _pickNumber(
+                    title: 'Từ mới mỗi ngày',
+                    options: const [0, 5, 8, 10, 15, 20],
+                    current: s.srsNewPerDay,
+                    unit: 'từ',
+                    onPick: (v) => s.srsNewPerDay = v,
+                  ),
                 ),
               ],
             ),

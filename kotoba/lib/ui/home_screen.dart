@@ -162,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: FilledButton.tonalIcon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
+                      fullscreenDialog: true,
                       builder: (_) => const ReviewFlashcardScreen(),
                     ),
                   ),
@@ -171,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     shape: const StadiumBorder(),
                   ),
                   icon: const Icon(Icons.style_rounded),
-                  label: Text('Lật thẻ ôn ${words.length} từ'),
+                  label: const Text('Mở flashcard hôm nay'),
                 ),
               ),
             ),

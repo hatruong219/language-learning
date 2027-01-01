@@ -4,29 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
-import '../data/review_schedule.dart';
+import '../data/daily_flashcard.dart';
+import '../data/srs.dart';
 import '../data/vocabulary.dart';
 import '../data/word_progress.dart';
 import '../theme.dart';
 import 'motion.dart';
 
-/// Lật thẻ ôn danh sách "Cần học lại", theo lối Quizlet/Anki.
+/// Flashcard hôm nay: buổi lặp lại ngắt quãng (xem `data/srs.dart`).
 ///
-/// Mặt trước là nghĩa tiếng Việt, chạm để lật (xoay 3D) ra chữ Nhật. Lật xong
-/// mới chấm được: bấm nút hoặc vuốt thẻ — phải là "Đã nhớ", trái là "Chưa
-/// nhớ". Mỗi thẻ một lượt mỗi buổi.
+/// Thẻ ôn/học lại: chạm để lật (xoay 3D), lật xong mới chấm được — bấm nút
+/// hoặc vuốt: phải là "Đã nhớ", trái là "Chưa nhớ". Mặt trước là chữ Nhật (nhớ
+/// nghĩa) ở mức thấp, từ mức 3 ngẫu nhiên hai chiều.
 ///
-/// "Chưa nhớ" bắt từ đó phải "Đã nhớ" thêm [WordProgress.recallTarget] lần
-/// (mỗi ngày một lần) mới được gỡ khỏi danh sách.
+/// Từ mới: thẻ hiện sẵn cả chữ lẫn nghĩa để đọc, bấm "Tiếp"; xem hết cụm 5 từ
+/// thì kiểm tra xáo trộn.
 ///
-/// [forced]: buổi ôn bắt buộc theo lịch — chỉ lật những thẻ hôm nay chưa lật
-/// (mở lại giữa chừng thì làm tiếp). Vẫn có nút "Để sau" để thoát; thoát giữa
-/// chừng thì màn trả về `false` và [ReviewGate] hoãn một lúc rồi mới bật lại.
-/// Mở tay từ Trang chủ thì lật cả danh sách và đóng lúc nào cũng được.
+/// Mỗi lượt chấm lưu ngay, nên đóng (X) giữa chừng thì lần sau học tiếp đúng
+/// chỗ; qua ngày thì buổi cũ bỏ, xếp buổi mới. Đóng khi chưa xong trả `false`.
 class ReviewFlashcardScreen extends StatefulWidget {
-  const ReviewFlashcardScreen({super.key, this.forced = false, this.now});
-
-  final bool forced;
+  const ReviewFlashcardScreen({super.key, this.now});
 
   /// Giờ hiện tại, chỉ để test ghim ngày. Null thì lấy giờ máy.
   final DateTime Function()? now;
@@ -37,14 +34,13 @@ class ReviewFlashcardScreen extends StatefulWidget {
 
 class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     with TickerProviderStateMixin {
-  /// Hàng đợi chốt một lần lúc mở: chấm thẻ làm danh sách sao co lại, nhưng
-  /// buổi ôn đang chạy thì không được xô lệch.
-  List<Word>? _queue;
-  int _index = 0;
-  final _remembered = <Word>[];
+  DailyFlashcard? _fc;
+  SrsSession? _s;
+
+  /// Từ bấm "Chưa nhớ" trong lần mở này (để liệt kê ở màn xong).
   final _notYet = <Word>[];
 
-  /// Từ đã gỡ khỏi danh sách trong buổi này (Đã nhớ đủ lần).
+  /// Từ đã gỡ khỏi "Cần học lại" trong lần mở này.
   int _cleared = 0;
 
   /// 0 = mặt trước, 1 = mặt sau.
@@ -80,23 +76,24 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
   bool get _flipped => _flip.value > 0.5;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_queue != null) return;
-    final scope = AppScope.of(context);
-    final starred = scope.vocabulary.byIds(scope.progress.starredIds);
-    if (!widget.forced) {
-      _queue = starred;
-      return;
-    }
-    final pending = pendingToday(
-      orderedStarred: [for (final w in starred) w.id],
-      seenToday: scope.settings.reviewSeenOn(dayKey(_now())),
-    ).toSet();
-    _queue = [
-      for (final w in starred)
-        if (pending.contains(w.id)) w,
-    ];
+  void initState() {
+    super.initState();
+    // Xếp buổi (và gieo mức lần đầu) GHI vào kho, nên làm sau khung hình đầu:
+    // ghi trong lúc đang dựng thì các nút đang nghe kho báo lỗi.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final scope = AppScope.of(context);
+      final fc = DailyFlashcard(
+        settings: scope.settings,
+        progress: scope.progress,
+        vocabulary: scope.vocabulary,
+      );
+      setState(() {
+        _fc = fc;
+        _s = fc.today(_now());
+        _skipMissing();
+      });
+    });
   }
 
   @override
@@ -106,14 +103,27 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     super.dispose();
   }
 
-  Word? get _current {
-    final q = _queue!;
-    return _index < q.length ? q[_index] : null;
+  Vocabulary get _vocab => AppScope.of(context).vocabulary;
+
+  /// Bỏ qua thẻ của từ không còn trong bộ từ (dữ liệu đổi).
+  void _skipMissing() {
+    final s = _s!;
+    while (!s.done && _vocab.byId(s.current!.id) == null) {
+      s.pos++;
+    }
   }
 
+  SrsCard? get _card => _s!.current;
+  Word? get _word {
+    final c = _card;
+    return c == null ? null : _vocab.byId(c.id);
+  }
+
+  bool get _isLearn => _card?.kind == CardKind.learn;
+
   void _toggleFlip() {
-    final w = _current;
-    if (w == null) return;
+    final w = _word;
+    if (w == null || _isLearn) return;
     final toBack = !_flipped;
     if (Motion.reduced(context)) {
       _flip.value = toBack ? 1 : 0;
@@ -131,8 +141,10 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
   }
 
   Future<void> _answer({required bool remembered}) async {
-    final w = _current;
-    if (w == null || !_flipped) return;
+    final w = _word;
+    final card = _card;
+    if (w == null || card == null) return;
+    if (!_isLearn && !_flipped) return;
     HapticFeedback.selectionClick();
     // Bay hẳn ra mép màn theo hướng đã chọn rồi mới sang thẻ sau.
     if (!Motion.reduced(context)) {
@@ -144,25 +156,35 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
       );
     }
     if (!mounted) return;
-    final scope = AppScope.of(context);
-    scope.settings.markReviewSeen(dayKey(_now()), w.id);
-    final cleared = scope.progress.recordRecall(w.id, remembered: remembered);
+    final progress = AppScope.of(context).progress;
+    final wasStarred = progress.isStarred(w.id);
+    _fc!.answer(_s!, remembered: remembered);
     setState(() {
-      (remembered ? _remembered : _notYet).add(w);
-      if (cleared) _cleared++;
-      _index++;
+      if (!remembered && !_isLearnCard(card) && card.repeat == 0) {
+        _notYet.add(w);
+      }
+      if (wasStarred && !progress.isStarred(w.id)) _cleared++;
+      _skipMissing();
     });
     _flip.value = 0;
     _drag.value = 0;
+    final next = _word;
+    if (next != null &&
+        _isLearn &&
+        AppScope.of(context).settings.autoSpeakAnswer) {
+      _speak(next);
+    }
   }
 
+  static bool _isLearnCard(SrsCard c) => c.kind == CardKind.learn;
+
   void _onDragUpdate(DragUpdateDetails d) {
-    if (!_flipped) return;
+    if (!_flipped && !_isLearn) return;
     _drag.value += d.delta.dx;
   }
 
   void _onDragEnd(DragEndDetails d) {
-    if (!_flipped) {
+    if (!_flipped && !_isLearn) {
       // Chưa lật mà vuốt: coi như muốn xem mặt sau.
       if (d.primaryVelocity != null && d.primaryVelocity!.abs() > 300) {
         _toggleFlip();
@@ -172,7 +194,8 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     final v = d.primaryVelocity ?? 0;
     final dx = _drag.value;
     if (dx.abs() > _swipeDistance || v.abs() > 900) {
-      _answer(remembered: (dx.abs() > _swipeDistance ? dx : v) > 0);
+      // Thẻ xem trước: vuốt hướng nào cũng là "Tiếp".
+      _answer(remembered: _isLearn || (dx.abs() > _swipeDistance ? dx : v) > 0);
     } else {
       _drag.animateTo(
         0,
@@ -182,16 +205,27 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     }
   }
 
-  void _finish() {
-    AppScope.of(context).settings.reviewDoneDay = dayKey(_now());
-    Navigator.of(context).pop(true);
+  void _addNew() {
+    final added = _fc!.addNew(_s!);
+    if (added == 0) return;
+    setState(_skipMissing);
   }
+
+  bool get _hasNewWords => newWords(
+    orderedIds: [for (final w in _vocab.words) w.id],
+    progressOf: AppScope.of(context).progress.of,
+    count: 1,
+    exclude: {for (final c in _s!.cards) c.id},
+  ).isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final total = _queue!.length;
-    final w = _current;
+    final s = _s;
+    if (s == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final w = _word;
 
     return PopScope(
       canPop: true,
@@ -200,18 +234,18 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
           automaticallyImplyLeading: false,
           titleSpacing: 4,
           leading: IconButton(
-            tooltip: widget.forced ? 'Để sau' : 'Đóng',
+            tooltip: 'Đóng, lần sau học tiếp',
             icon: const Icon(Icons.close_rounded),
-            onPressed: () => Navigator.of(context).maybePop(false),
+            onPressed: () => Navigator.of(context).maybePop(s.done),
           ),
-          title: Text(widget.forced ? 'Giờ ôn bài' : 'Lật thẻ cần học lại'),
+          title: const Text('Flashcard hôm nay'),
           actions: [
             if (w != null)
               Padding(
                 padding: const EdgeInsets.only(right: 20),
                 child: Center(
                   child: Text(
-                    '${_index + 1}/$total',
+                    'còn ${s.remaining}',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -227,20 +261,36 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
           top: false,
           child: w == null
               ? _Done(
-                  remembered: _remembered,
+                  session: s,
                   notYet: _notYet,
                   cleared: _cleared,
-                  forced: widget.forced,
-                  onFinish: _finish,
+                  canAddNew: _hasNewWords,
+                  onAddNew: _addNew,
+                  onFinish: () => Navigator.of(context).pop(true),
                 )
-              : _session(c, w, total),
+              : _session(c, w),
         ),
       ),
     );
   }
 
-  Widget _session(Palette c, Word w, int total) {
-    final need = AppScope.of(context).progress.of(w.id).recallNeed;
+  String _label(SrsCard card, Word w) {
+    if (card.repeat > 0) return 'Nhớ lại lần nữa';
+    final p = AppScope.of(context).progress.of(w.id);
+    return switch (card.kind) {
+      CardKind.review => 'Ôn · mức ${p.level}',
+      CardKind.relearn => 'Cần học lại',
+      CardKind.learn => 'Từ mới · đọc to',
+      CardKind.test => 'Từ mới · kiểm tra',
+    };
+  }
+
+  Widget _session(Palette c, Word w) {
+    final s = _s!;
+    final card = _card!;
+    // Luật "nhớ đủ 3 lần" đã bỏ: nhớ một lần là ra khỏi Cần học lại.
+    const need = 0;
+    final total = s.cards.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
@@ -249,7 +299,7 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: total == 0 ? 1 : _index / total),
+              tween: Tween(end: total == 0 ? 1 : s.pos / total),
               duration: Motion.of(context, Motion.progress),
               curve: Motion.ease,
               builder: (context, v, _) => LinearProgressIndicator(
@@ -264,14 +314,14 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
           Row(
             children: [
               _CountPill(
-                count: _notYet.length,
+                count: s.forgot,
                 label: 'Chưa nhớ',
                 color: c.shu,
                 wash: c.shuWash,
               ),
               const Spacer(),
               _CountPill(
-                count: _remembered.length,
+                count: s.remembered,
                 label: 'Đã nhớ',
                 color: c.matcha,
                 wash: c.matchaWash,
@@ -297,7 +347,8 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
                   onHorizontalDragEnd: _onDragEnd,
                   child: AnimatedBuilder(
                     animation: Listenable.merge([_flip, _drag]),
-                    builder: (context, _) => _card(c, w, need),
+                    builder: (context, _) =>
+                        _cardView(c, w, card, need, _label(card, w)),
                   ),
                 ),
               ),
@@ -307,8 +358,12 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
           SizedBox(height: 56, child: _actions(c)),
           const SizedBox(height: 8),
           Text(
-            _flipped
+            _isLearn
+                ? 'Đọc to, nhớ mặt chữ rồi bấm Tiếp'
+                : _flipped
                 ? 'Vuốt phải: đã nhớ · Vuốt trái: chưa nhớ'
+                : card.jpFront
+                ? 'Nhớ nghĩa trước, rồi mới lật'
                 : 'Nhớ lại chữ Nhật trước, rồi mới lật',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: c.inkFaint),
@@ -318,24 +373,35 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
     );
   }
 
-  Widget _card(Palette c, Word w, int need) {
+  Widget _cardView(Palette c, Word w, SrsCard card, int need, String label) {
     final dx = _drag.value;
-    final t = _flip.value;
+    final learn = card.kind == CardKind.learn;
+    final t = learn ? 0.0 : _flip.value;
     final angle = t * math.pi;
     final showBack = angle > math.pi / 2;
     // Đổ màu theo hướng vuốt: xanh khi kéo phải, đỏ khi kéo trái.
-    final lean = (dx / _swipeDistance).clamp(-1.0, 1.0);
+    final lean = learn ? 0.0 : (dx / _swipeDistance).clamp(-1.0, 1.0);
     final tint = lean == 0
         ? null
         : (lean > 0 ? c.matcha : c.shu).withValues(alpha: 0.14 * lean.abs());
 
-    final face = showBack
-        ? Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.rotationY(math.pi),
-            child: _Back(word: w, need: need, onSpeak: () => _speak(w)),
-          )
-        : _Front(word: w, need: need);
+    final Widget face;
+    if (learn) {
+      face = _Back(word: w, need: 0, label: label, onSpeak: () => _speak(w));
+    } else if (showBack) {
+      face = Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.rotationY(math.pi),
+        child: _Back(
+          word: w,
+          need: need,
+          label: label,
+          onSpeak: () => _speak(w),
+        ),
+      );
+    } else {
+      face = _Front(word: w, need: need, label: label, jp: card.jpFront);
+    }
 
     return Transform.translate(
       offset: Offset(dx, 0),
@@ -384,6 +450,19 @@ class _ReviewFlashcardScreenState extends State<ReviewFlashcardScreen>
   }
 
   Widget _actions(Palette c) {
+    if (_isLearn) {
+      return FilledButton.icon(
+        onPressed: () => _answer(remembered: true),
+        style: FilledButton.styleFrom(
+          backgroundColor: c.ai,
+          foregroundColor: c.onAi,
+          shape: const StadiumBorder(),
+          textStyle: _buttonText,
+        ),
+        icon: const Icon(Icons.arrow_forward_rounded),
+        label: const Text('Tiếp'),
+      );
+    }
     if (!_flipped) {
       return FilledButton.icon(
         onPressed: _toggleFlip,
@@ -449,42 +528,73 @@ class _Face extends StatelessWidget {
 }
 
 class _Front extends StatelessWidget {
-  const _Front({required this.word, required this.need});
+  const _Front({
+    required this.word,
+    required this.need,
+    required this.label,
+    required this.jp,
+  });
 
   final Word word;
   final int need;
+  final String label;
+
+  /// true: mặt trước là chữ Nhật (nhớ nghĩa); false: là nghĩa (nhớ chữ).
+  final bool jp;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final kanji = word.kanji;
     return _Face(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              _Chip(
-                text: [
-                  'Bài ${word.lesson}',
-                  if (word.posVi.isNotEmpty) word.posVi,
-                ].join(' · '),
-              ),
+              Flexible(child: _Chip(text: label)),
               const Spacer(),
               if (need > 0) _RecallDots(need: need),
             ],
           ),
           Expanded(
             child: Center(
-              child: Text(
-                word.meaning,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 30,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
-                ),
-              ),
+              child: jp
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (kanji != null &&
+                            kanji.isNotEmpty &&
+                            kanji != word.reading)
+                          Text(
+                            kanji,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 22, color: c.inkSoft),
+                          ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            word.reading,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              color: c.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      word.meaning,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 30,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: c.ink,
+                      ),
+                    ),
             ),
           ),
           Row(
@@ -505,10 +615,16 @@ class _Front extends StatelessWidget {
 }
 
 class _Back extends StatelessWidget {
-  const _Back({required this.word, required this.need, required this.onSpeak});
+  const _Back({
+    required this.word,
+    required this.need,
+    required this.label,
+    required this.onSpeak,
+  });
 
   final Word word;
   final int need;
+  final String label;
   final VoidCallback onSpeak;
 
   @override
@@ -521,7 +637,7 @@ class _Back extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Chip(text: 'Bài ${word.lesson}'),
+              Flexible(child: _Chip(text: '$label · Bài ${word.lesson}')),
               const Spacer(),
               IconButton.filledTonal(
                 onPressed: onSpeak,
@@ -734,35 +850,46 @@ class _Stamp extends StatelessWidget {
 
 class _Done extends StatelessWidget {
   const _Done({
-    required this.remembered,
+    required this.session,
     required this.notYet,
     required this.cleared,
-    required this.forced,
+    required this.canAddNew,
+    required this.onAddNew,
     required this.onFinish,
   });
 
-  final List<Word> remembered, notYet;
+  final SrsSession session;
+  final List<Word> notYet;
   final int cleared;
-  final bool forced;
+  final bool canAddNew;
+  final VoidCallback onAddNew;
   final VoidCallback onFinish;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final total = remembered.length + notYet.length;
+    final ok = session.remembered, ng = session.forgot;
+    final total = ok + ng;
+    final empty = session.cards.isEmpty;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       children: [
         Icon(Icons.celebration_rounded, size: 56, color: c.kincha),
         const SizedBox(height: 12),
         Text(
-          total == 0 ? 'Không có thẻ nào cần ôn' : 'Xong $total thẻ!',
+          empty ? 'Hôm nay không có thẻ nào' : 'Xong buổi hôm nay!',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
             color: c.ink,
           ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Mai mở app sẽ có buổi mới.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, color: c.inkSoft),
         ),
         if (cleared > 0) ...[
           const SizedBox(height: 6),
@@ -778,7 +905,7 @@ class _Done extends StatelessWidget {
             children: [
               Expanded(
                 child: _Tile(
-                  value: remembered.length,
+                  value: ok,
                   label: 'Đã nhớ',
                   color: c.matcha,
                   wash: c.matchaWash,
@@ -787,7 +914,7 @@ class _Done extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _Tile(
-                  value: notYet.length,
+                  value: ng,
                   label: 'Chưa nhớ',
                   color: c.shu,
                   wash: c.shuWash,
@@ -799,7 +926,7 @@ class _Done extends StatelessWidget {
         if (notYet.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text(
-            'Ôn lại vào lần sau (cần nhớ ${WordProgress.recallTarget} lần)',
+            'Vào Cần học lại, mai ôn lại',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -834,6 +961,18 @@ class _Done extends StatelessWidget {
             ),
         ],
         const SizedBox(height: 24),
+        if (canAddNew) ...[
+          SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: onAddNew,
+              style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Học thêm 5 từ mới'),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         SizedBox(
           height: 52,
           child: FilledButton(
@@ -843,7 +982,7 @@ class _Done extends StatelessWidget {
               foregroundColor: c.onAi,
               shape: const StadiumBorder(),
             ),
-            child: Text(forced ? 'Vào app' : 'Xong'),
+            child: const Text('Xong'),
           ),
         ),
       ],
