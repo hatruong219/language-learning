@@ -178,7 +178,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 SettingsRow(
                   label: 'Từ mới mỗi ngày',
-                  sublabel: 'Chỉ học khi đã ôn hết từ tới hạn',
+                  sublabel:
+                      'Ôn chưa hết vẫn có; tạm dừng khi trễ hạn quá nhiều',
                   value: '${s.srsNewPerDay} từ',
                   onTap: () => _pickNumber(
                     title: 'Từ mới mỗi ngày',

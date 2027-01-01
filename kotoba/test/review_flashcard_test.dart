@@ -283,7 +283,7 @@ void main() {
       expect(find.text('Flashcard hôm nay'), findsNothing);
     });
 
-    testWidgets('lần đầu: bài 1–6 lên mức 1 trừ từ chưa nhớ, nạp 25 từ/ngày', (
+    testWidgets('lần đầu: bài 1–6 lên mức 1, đến hạn hết, chưa có từ mới', (
       tester,
     ) async {
       useIPhoneFrame(tester);
@@ -297,25 +297,18 @@ void main() {
 
       final old = vocab.byLessons(seededLessons);
       expect(progress.of(starredWord.id).level, 0);
+      final seeded = old.where((w) => w.id != starredWord.id);
+      expect(seeded.every((w) => progress.of(w.id).level == 1), isTrue);
       expect(
-        old
-            .where((w) => w.id != starredWord.id)
-            .every((w) => progress.of(w.id).level == 1),
+        seeded.every((w) => progress.of(w.id).due == '2026-12-06'),
         isTrue,
       );
-      expect(
-        old.where((w) => progress.of(w.id).due == '2026-12-06').length,
-        25,
-      );
-      expect(
-        vocab.byLessons({7}).every((w) => progress.of(w.id).level == 0),
-        true,
-      );
-      // Buổi hôm nay: 25 ôn + 1 học lại, rồi 15 từ mới bài 7.
+      expect(settings.srsUnswept.length, old.length);
+      // Chưa lướt xong bài 1–6: cả 150 thẻ để ôn, chưa có từ mới.
       final session = SrsSession.fromJson(settings.srsSession)!;
-      expect(session.left.review, 25);
       expect(session.left.relearn, 1);
-      expect(session.left.fresh, 15);
+      expect(session.left.review, 149);
+      expect(session.left.fresh, 0);
     });
 
     testWidgets('từ mới: xem cả cụm (Tiếp) rồi mới kiểm tra', (tester) async {

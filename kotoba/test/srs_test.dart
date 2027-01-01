@@ -197,7 +197,7 @@ void main() {
     );
 
     test(
-      'từ mới chỉ khi ôn hết; lấy bài nhỏ nhất, trong bài thì ngẫu nhiên',
+      'từ mới: luôn 15 từ dù ngập ôn; bài nhỏ nhất, trong bài ngẫu nhiên',
       () {
         final all = [
           ...ids(1, 10),
@@ -230,7 +230,7 @@ void main() {
           true,
         );
 
-        // Ngập ôn (quá 150 tới hạn) thì không có từ mới.
+        // Ngập ôn (quá 150 tới hạn) vẫn có đủ 15 từ mới, ôn 135.
         final heavy = {
           for (final id in [...ids(1, 10), ...ids(8, 40), ...ids(9, 110)])
             id: const WordProgress(level: 3, due: today),
@@ -240,7 +240,8 @@ void main() {
           progressOf: (id) => heavy[id] ?? const WordProgress(),
           today: today,
         );
-        expect(c2.any((c) => c.kind == CardKind.learn), isFalse);
+        expect(c2.where((c) => c.kind == CardKind.learn).length, 15);
+        expect(c2.where((c) => c.kind == CardKind.review).length, 135);
       },
     );
 

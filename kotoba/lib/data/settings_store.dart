@@ -234,6 +234,20 @@ class SettingsStore extends ChangeNotifier {
   bool get srsSeeded => _get('srsSeeded', false);
   set srsSeeded(bool v) => _set('srsSeeded', v);
 
+  /// Từ bài 1–6 chưa được lướt lần nào kể từ khi gieo mức. Còn từ thì chưa
+  /// phát từ mới.
+  List<String> get srsUnswept {
+    final v = _raw['srsUnswept'];
+    return v is List ? v.whereType<String>().toList() : const [];
+  }
+
+  set srsUnswept(List<String> v) =>
+      v.isEmpty ? _remove('srsUnswept') : _set('srsUnswept', v);
+
+  /// Bài 1–6 đã cho đến hạn hết một lượt (bản đầu nạp dần 25 từ/ngày).
+  bool get srsSeedAll => _get('srsSeedAll', false);
+  set srsSeedAll(bool v) => _set('srsSeedAll', v);
+
   /// Từ mới mỗi ngày trong buổi flashcard.
   int get srsNewPerDay {
     final v = _raw['srsNewPerDay'];

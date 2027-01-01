@@ -80,11 +80,8 @@ class SrsLimits {
   /// Học lại tối đa ngần này từ "Cần học lại" mỗi ngày.
   final int maxRelearn;
 
-  /// Từ mới mỗi ngày (vẫn nằm trong [dailyCards]).
+  /// Từ mới mỗi ngày (nằm trong [dailyCards], luôn được giữ chỗ).
   final int newPerDay;
-
-  /// Phần buổi dành trước cho ôn, phần còn lại ưu tiên học lại.
-  int get reviewShare => (dailyCards * 0.7).round();
 }
 
 /// Từ mới chia cụm ngần này: xem cả cụm rồi kiểm tra xáo trộn.
@@ -117,6 +114,7 @@ List<SrsCard> buildSession({
   required WordProgress Function(String id) progressOf,
   required String today,
   SrsLimits limits = const SrsLimits(),
+  bool allowNew = true,
   Random? rng,
 }) {
   final r = rng ?? Random();
@@ -149,9 +147,20 @@ List<SrsCard> buildSession({
     final byLate = late[a]!.compareTo(late[b]!);
     return byLate != 0 ? byLate : key[a]!.compareTo(key[b]!);
   });
-  final budget = limits.dailyCards;
-  // 1) Ôn tới ~70% buổi. 2) Học lại phần còn lại. 3) Còn chỗ thì ôn tiếp.
-  final reviews = due.take(limits.reviewShare).toList();
+  // Giữ chỗ cho từ mới ([SrsLimits.newPerDay]) — ôn chưa hết vẫn phát.
+  // Không phát khi: [allowNew] tắt (chưa lướt xong bài cũ), hoặc bị ngập
+  // thật ([overloaded]). Hết từ mới để học thì chỗ đó trả lại cho ôn.
+  final fresh = !allowNew || overloaded(due, progressOf, today, limits)
+      ? <String>[]
+      : newWords(
+          orderedIds: orderedIds,
+          progressOf: progressOf,
+          count: min(limits.newPerDay, limits.dailyCards),
+          rng: r,
+        );
+  final budget = limits.dailyCards - fresh.length;
+  // 1) Ôn tới ~70% phần còn lại. 2) Học lại. 3) Còn chỗ thì ôn tiếp.
+  final reviews = due.take((budget * 0.7).round()).toList();
   final relearn = (List.of(
     starred,
   )..shuffle(r)).take(min(limits.maxRelearn, budget - reviews.length)).toList();
@@ -161,16 +170,6 @@ List<SrsCard> buildSession({
         .take(max(0, budget - reviews.length - relearn.length)),
   );
   reviews.shuffle(r);
-  // 4) Từ mới chỉ khi hôm nay ôn hết từ tới hạn và học lại vừa hết hàng.
-  final room = budget - reviews.length - relearn.length;
-  final fresh = reviews.length < due.length || relearn.length < starred.length
-      ? <String>[]
-      : newWords(
-          orderedIds: orderedIds,
-          progressOf: progressOf,
-          count: min(limits.newPerDay, room),
-          rng: r,
-        );
   return [
     for (final id in reviews)
       SrsCard(id, CardKind.review, jpFront: _jpFront(progressOf(id).level, r)),
@@ -179,6 +178,28 @@ List<SrsCard> buildSession({
     ...newCards(fresh, r),
   ];
 }
+
+/// Ngập thật: hơn (tổng thẻ − từ mới) từ đã trễ hạn từ [floodLateDays] ngày
+/// trở lên — thường do nghỉ học lâu. Khi đó tạm dừng từ mới, dồn hết cho ôn.
+bool overloaded(
+  List<String> due,
+  WordProgress Function(String id) progressOf,
+  String today,
+  SrsLimits limits,
+) {
+  final t = DateTime.parse(today);
+  var late = 0;
+  for (final id in due) {
+    final d = progressOf(id).due;
+    if (d != null && t.difference(DateTime.parse(d)).inDays >= floodLateDays) {
+      late++;
+    }
+  }
+  return late > limits.dailyCards - limits.newPerDay;
+}
+
+/// Trễ hạn từ ngần này ngày trở lên mới tính vào "ngập".
+const floodLateDays = 3;
 
 /// [count] từ chưa học, lấy ở bài nhỏ nhất còn từ chưa học (học hết bài này
 /// mới sang bài sau) nhưng TRONG bài thì chọn ngẫu nhiên. Bỏ qua [exclude].
