@@ -160,4 +160,83 @@ void main() {
       expect(s.srsSeedAll, isTrue);
     },
   );
+
+  test('"Cần học lại" nằm trong 135 thẻ ôn; thẻ quay lại không tính thêm', () {
+    final s = SettingsStore.inMemory()
+      ..srsSeeded = true
+      ..srsSeedAll = true;
+    final p = ProgressStore.inMemory();
+    final ids = [
+      for (final w in vocab.byLessons({1, 2, 3, 4, 5, 6})) w.id,
+    ];
+    p.putAll({
+      for (final id in ids.take(200))
+        id: const WordProgress(level: 2, due: '2027-01-07'),
+    });
+    final starred = ids.skip(200).take(30).toList();
+    for (final id in starred) {
+      p.setStarred(id, true);
+    }
+    final fc = make(s, p, 7);
+    final session = fc.today(DateTime(2027, 1, 7, 8));
+    expect(session.left.fresh, 15);
+    expect(session.left.relearn, greaterThan(0));
+    expect(session.left.review + session.left.relearn, 135);
+    Set<String> distinct() => {for (final c in session.cards) c.id};
+    expect(distinct().length, 150);
+
+    // Quên 20 thẻ đầu: thẻ quay lại trong buổi, số từ vẫn 150.
+    final before = session.cards.length;
+    for (var k = 0; k < 20; k++) {
+      fc.answer(session, remembered: false);
+    }
+    expect(session.cards.length, greaterThan(before));
+    expect(distinct().length, 150);
+  });
+
+  test('bấm X giữa chừng, mở lại trong ngày: học tiếp, không thêm từ mới', () {
+    final s = SettingsStore.inMemory()
+      ..srsSeeded = true
+      ..srsSeedAll = true;
+    final p = ProgressStore.inMemory();
+    final ids = [
+      for (final w in vocab.byLessons({1, 2})) w.id,
+    ];
+    p.putAll({
+      for (final id in ids.take(40))
+        id: const WordProgress(level: 2, due: '2027-01-07'),
+    });
+    final first = make(s, p, 8).today(DateTime(2027, 1, 7, 8));
+    final fc = make(s, p, 8);
+    for (var k = 0; k < 10; k++) {
+      fc.answer(first, remembered: k.isEven);
+    }
+    final cards = jsonEncode(first.toJson()['cards']);
+    final learned = {
+      for (final w in vocab.words)
+        if (p.of(w.id).level > 0) w.id,
+    };
+
+    // Mở lại (app mới, đối tượng mới) lúc 21h cùng ngày.
+    final again = make(s, p, 99).today(DateTime(2027, 1, 7, 21));
+    expect(again.pos, first.pos);
+    expect(again.remembered, first.remembered);
+    expect(again.forgot, first.forgot);
+    expect(jsonEncode(again.toJson()['cards']), cards);
+    expect(again.current!.id, first.current!.id);
+    expect(again.left.fresh, first.left.fresh);
+    // Không phát thêm từ mới ngoài buổi đã xếp.
+    expect({
+      for (final w in vocab.words)
+        if (p.of(w.id).level > 0) w.id,
+    }, learned);
+
+    // Học xong rồi mở lại vẫn là buổi đã xong, không xếp buổi mới.
+    while (!again.done) {
+      fc.answer(again, remembered: true);
+    }
+    final done = make(s, p, 5).today(DateTime(2027, 1, 7, 23));
+    expect(done.done, isTrue);
+    expect(done.cards.length, again.cards.length);
+  });
 }
